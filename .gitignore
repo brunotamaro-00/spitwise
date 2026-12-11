@@ -7,3 +7,5 @@
 # Logs locales
 *.log
 .claude/
+.vercel
+.env*
