@@ -215,11 +215,24 @@ class SyncHookIn(BaseModel):
 
 
 @router.post("/andiamo/sync-hook", status_code=202)
-async def sync_hook(body: SyncHookIn | None = None, _: None = Depends(require_api_key)) -> dict:
+async def sync_hook(
+    body: SyncHookIn | None = None,
+    _: None = Depends(require_api_key),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
     """Webhook de Andiamo: agenda un re-pull inmediato según el evento.
     Responde 202 al instante; el sync corre como task. Sin body o con
-    evento desconocido → stops (compat con el ping original)."""
+    evento desconocido → stops (compat con el ping original).
+
+    En la demo (serverless) un task posterior a la respuesta puede no correr
+    nunca, así que las paradas se sincronizan antes de responder. Guías, notas y
+    documentos se ignoran: solo los lee el bot, que ahí no existe."""
     event = (body.event if body else "") or "stops.changed"
+    if get_settings().demo_mode:
+        if event in ("notes.changed", "documents.changed", "guides.changed"):
+            return {"status": "ignored", "event": event}
+        result = await sync_stops(session)
+        return {"status": result["status"], "event": event}
     if event in ("notes.changed", "documents.changed"):
         # Los dos saltean las guías: notas y documentos son metadata chica y la
         # misma pasada cubre ambos.

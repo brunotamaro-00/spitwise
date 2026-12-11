@@ -11,8 +11,8 @@ De cada parada se leen slug, nombre, moneda y fechas; el ritmo de gasto sale de
 la tabla por región de `demo_common`. Se saltean candidatas, margen flex,
 archivadas y las que no tengan fechas.
 
-DESTRUCTIVO sobre `movements`. Lo corre el cron nocturno de Railway para limpiar
-lo que hayan cargado los visitantes. Nunca apuntarlo a la DB de producción.
+DESTRUCTIVO sobre `movements`. Lo corre el cron nocturno (`app/api/demo.py`) para
+limpiar lo que hayan cargado los visitantes. Nunca apuntarlo a la DB de producción.
 
 Uso:
 
@@ -123,6 +123,14 @@ async def main() -> None:
         raise SystemExit("Falta ANDIAMO_URL: este seed toma el itinerario de Andiamo.")
 
     engine = make_engine(settings.database_url)
+    try:
+        await _seed(engine, settings)
+    finally:
+        # También corre dentro de la API (api/demo.py), que sigue viva después.
+        await engine.dispose()
+
+
+async def _seed(engine, settings) -> None:
     Session = async_session_factory(engine)
 
     # Las tablas las crea Alembic en el arranque del servicio; acá solo se

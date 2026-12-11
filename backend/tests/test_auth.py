@@ -102,10 +102,10 @@ async def test_login_wrong_password(app_client):
 async def test_login_accepts_every_configured_password(app_client, monkeypatch):
     """Más de una contraseña válida a la vez: así se rota sin cortarle a nadie."""
     await _seed_bruno(app_client)
-    monkeypatch.setenv("LOGIN_PASSWORDS", " bruny1003 , sandia12# ,")
+    monkeypatch.setenv("LOGIN_PASSWORDS", " alfa1234 , beta56# ,")
     get_settings.cache_clear()
 
-    for password in ("bruny1003", "sandia12#"):
+    for password in ("alfa1234", "beta56#"):
         r = await app_client.post(
             "/api/v1/auth/login", data={"username": "bruno", "password": password}
         )
@@ -114,7 +114,7 @@ async def test_login_accepts_every_configured_password(app_client, monkeypatch):
     # Se trimea y la coma final no crea una entrada vacía que matchearía un
     # campo sin completar (el form ya rechaza el string vacío con 422, pero la
     # lista no puede depender de eso).
-    assert login_passwords() == ["bruny1003", "sandia12#"]
+    assert login_passwords() == ["alfa1234", "beta56#"]
     assert not is_valid_login_password("")
     assert not is_valid_login_password(" ")
 

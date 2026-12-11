@@ -51,6 +51,12 @@ def _assert_prod_secrets() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _assert_prod_secrets()
+    # La demo corre en funciones serverless: esto se ejecutaría en cada arranque
+    # en frío, con tres fetch a Andiamo antes de la primera respuesta. Todo lo que
+    # siembra este bloque ya lo deja listo el reset diario (api/demo.py).
+    if get_settings().demo_mode:
+        yield
+        return
     maker = get_sessionmaker()
     async with maker() as session:
         await seed_categories(session)
@@ -109,6 +115,10 @@ app.include_router(api_router)
 # la firma ni responder, así que directamente no existe en ese deploy.
 if not get_settings().demo_mode:
     app.include_router(webhook_router)
+else:
+    from app.api.demo import router as demo_router  # noqa: E402
+
+    app.include_router(demo_router)
 
 
 def mount_frontend(app: FastAPI, dist: Path) -> None:

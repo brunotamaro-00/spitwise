@@ -155,7 +155,9 @@ async def _background_refresh() -> None:
 async def ensure_stops_fresh(session: AsyncSession) -> None:
     """Refresh perezoso del snapshot (TTL 6h). Nunca bloquea: dispara un task y retorna."""
     global _refresh_running
-    if _refresh_running or not get_settings().andiamo_url:
+    # En la demo no hay proceso persistente que termine el task después de
+    # responder; la mantienen al día el sync-hook (que ahí espera) y el reset.
+    if _refresh_running or not get_settings().andiamo_url or get_settings().demo_mode:
         return
     last = (await session.execute(select(func.max(Stop.synced_at)))).scalar_one_or_none()
     now = utcnow_naive()

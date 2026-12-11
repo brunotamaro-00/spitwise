@@ -40,7 +40,6 @@ La pantalla `/login` de prod es la puerta de entrada de quien viene del CV, y es
 ```
 spitwise/
 ├── CLAUDE.md                 ← este archivo
-├── DEPLOY.md                 ← runbook de producción (Railway, Meta, Andiamo)
 ├── Dockerfile                ← multi-stage: Vite build → Python runtime
 ├── railway.json
 ├── .claude/commands/         ← skills de UI genéricos (no lógica de dominio)
@@ -75,7 +74,7 @@ spitwise/
         └── types/
 ```
 
-No hay README de producto: `DEPLOY.md` es la doc operativa.
+No hay README de producto: la doc operativa es `../DEPLOY-spitwise.md`, fuera del repo.
 
 ## Cómo correr local
 
@@ -354,7 +353,7 @@ Rutas (`App.tsx`): `/login`, `/` Dashboard, `/presupuesto`, `/ciudades`, `/movim
 
 Mínimo local (`.env.example`): `DATABASE_URL`, `FRANKFURTER_URL`, `DOLARAPI_URL`, `SPITWISE_URL`, `ENVIRONMENT`.
 
-Producción / features (ver `config.py` y `DEPLOY.md`):
+Producción / features (ver `config.py` y `../DEPLOY-spitwise.md`):
 
 - Auth: `SECRET_KEY`, `LOGIN_PASSWORDS` (lista separada por comas), `AUTH_USERS` (`user:pass:wa_id,...` — solo el `wa_id` se usa), `JWT_EXPIRE_DAYS`, `CORS_ORIGINS`
 - Demo: `DEMO_MODE`, `DEMO_TODAY`, `DEMO_URL`
@@ -380,7 +379,7 @@ Producción / features (ver `config.py` y `DEPLOY.md`):
 | Sync contenido Andiamo | `backend/app/andiamo_content.py` |
 | Frontend routes | `frontend/src/App.tsx` |
 | Design tokens | `frontend/src/index.css` |
-| Deploy | `DEPLOY.md` |
+| Deploy | `../DEPLOY-spitwise.md` (fuera del repo) |
 | Presupuesto (rango de vivir) | `backend/app/budget.py` + `backend/app/api/budget.py` |
 | Escenarios bot (sin Meta) | `backend/scripts/bot_scenario_runner.py` (default 10 críticas) → `bot_scenarios.md` |
 

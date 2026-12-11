@@ -1,4 +1,5 @@
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,10 +26,22 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _force_asyncpg(cls, v: str) -> str:
-        # Railway inyecta postgresql://...; SQLAlchemy async necesita el driver explícito.
+        # Railway/Neon dan postgresql://...; SQLAlchemy async necesita el driver explícito.
         if v.startswith("postgresql://"):
-            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
-        return v
+            v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        if not v.startswith("postgresql+asyncpg://"):
+            return v
+        # Neon agrega parámetros de libpq (`sslmode`, `channel_binding`) que
+        # asyncpg no conoce: revienta con TypeError al conectar. `ssl` acepta
+        # los mismos valores que `sslmode`; el otro no tiene equivalente.
+        parts = urlsplit(v)
+        query = [
+            ("ssl" if key == "sslmode" else key, value)
+            for key, value in parse_qsl(parts.query, keep_blank_values=True)
+            if key != "channel_binding"
+        ]
+        return urlunsplit(parts._replace(query=urlencode(query)))
+
     frankfurter_url: str = Field(default="https://api.frankfurter.dev/v1", alias="FRANKFURTER_URL")
     dolarapi_url: str = Field(default="https://dolarapi.com/v1", alias="DOLARAPI_URL")
     environment: str = "dev"
@@ -42,6 +55,9 @@ class Settings(BaseSettings):
     # Sin esto el itinerario sembrado se corre contra el día en que arranca el
     # cron y deja de coincidir con Andiamo. Misma fecha que NEXT_PUBLIC_DEMO_TODAY.
     demo_today: str = ""
+    # Bearer que manda Vercel Cron a /api/v1/demo/reset. Vacío => el reset
+    # rechaza todo.
+    cron_secret: str = ""
     # URL de la demo pública, el CTA principal del /login de producción.
     # Vacío => el frontend cae al dominio conocido (ver useConfig.ts).
     demo_url: str = ""
