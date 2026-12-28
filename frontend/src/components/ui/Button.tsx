@@ -6,18 +6,18 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "md" | "sm";
 
 const base =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition-[background-color,transform,box-shadow,color] active:scale-[0.98] focus-ring disabled:cursor-not-allowed disabled:opacity-55";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-semibold transition-[background-color,transform,box-shadow,color] active:scale-[0.98] focus-ring disabled:cursor-not-allowed disabled:opacity-55";
 
 const variants: Record<Variant, string> = {
   primary: "bg-brick text-white hover:bg-brick-hover active:bg-brick-press",
-  secondary: "border border-border bg-surface text-ink hover:bg-surface-2",
+  secondary: "bg-surface-2 text-ink hover:bg-border",
   ghost: "text-ink-3 hover:bg-surface-2 hover:text-ink",
-  danger: "border border-danger/30 bg-danger-bg text-danger hover:bg-danger/10",
+  danger: "bg-danger-bg text-danger-ink hover:bg-danger/15",
 };
 
 const sizes: Record<Size, string> = {
-  md: "min-h-[44px] px-4 text-entry",
-  sm: "min-h-[36px] px-3 text-sm",
+  md: "min-h-[50px] px-5 text-entry",
+  sm: "min-h-[44px] px-4 text-sm",
 };
 
 /** Apariencia de botón para elementos que no son `<button>` (links con rol de

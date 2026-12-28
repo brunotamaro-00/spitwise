@@ -27,12 +27,10 @@ const SIZES = {
 
 export type BadgeTone = keyof typeof TONES;
 
-/** Pill informativa. `caps` = etiqueta en mayúsculas (POR CONFIRMAR, HOY);
- *  `tabular` = contenido numérico (deltas, porcentajes). */
+/** Pill informativa. `tabular` = contenido numérico (deltas, porcentajes). */
 export default function Badge({
   tone = "neutral",
   size = "md",
-  caps = false,
   tabular = false,
   className,
   children,
@@ -40,7 +38,6 @@ export default function Badge({
 }: React.HTMLAttributes<HTMLSpanElement> & {
   tone?: BadgeTone;
   size?: keyof typeof SIZES;
-  caps?: boolean;
   tabular?: boolean;
 }) {
   return (
@@ -49,7 +46,6 @@ export default function Badge({
         "inline-flex items-center gap-1 whitespace-nowrap rounded-full font-bold",
         TONES[tone],
         SIZES[size],
-        caps && "uppercase tracking-wide",
         tabular && "font-tabular",
         className,
       )}
@@ -67,7 +63,7 @@ const COUNT_TONES = {
 
 const COUNT_SIZES = {
   md: "h-5 min-w-5 px-1.5 text-meta",
-  sm: "h-4 min-w-4 px-1 text-fine",
+  sm: "h-[1.125rem] min-w-[1.125rem] px-1 text-fine",
 } as const;
 
 /** Punto de conteo (badge numérico de nav/filtros). El número va aria-hidden:

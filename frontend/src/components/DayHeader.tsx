@@ -1,8 +1,7 @@
-import { formatDayHeader, formatUsd } from "@/lib/format";
+import { capitalize, formatDayHeader, formatUsd } from "@/lib/format";
 
-/** Header de un grupo de movimientos por día: fecha a la izquierda, total del
- *  día a la derecha. Va sobre canvas (afuera del Card), por eso ink-3.
- *  Vivía duplicado literal entre /movimientos y /ciudades. */
+/** Encabezado de un día: fecha a la izquierda, total a la derecha. Queda fijo
+ *  arriba mientras se recorre ese día, sobre el color del canvas. */
 export default function DayHeader({
   date,
   totalUsd,
@@ -13,13 +12,9 @@ export default function DayHeader({
   as?: "h2" | "h3";
 }) {
   return (
-    <Tag className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
-      <span className="text-meta font-semibold uppercase tracking-caps text-ink-3">
-        {formatDayHeader(date)}
-      </span>
-      <span className="font-tabular text-meta font-semibold text-ink-3">
-        {formatUsd(String(totalUsd))}
-      </span>
+    <Tag className="sticky top-(--banner-h) z-[5] -mx-4 flex items-baseline justify-between gap-2 bg-canvas px-4 py-2 text-sm font-semibold text-ink-3">
+      <span className="text-ink-2">{capitalize(formatDayHeader(date))}</span>
+      <span className="font-tabular">{formatUsd(String(totalUsd))}</span>
     </Tag>
   );
 }

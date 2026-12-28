@@ -1,19 +1,21 @@
-import { Handshake, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 
+import CategoryIcon from "@/components/CategoryIcon";
 import Flag from "@/components/Flag";
-import Badge from "@/components/ui/Badge";
 import { cashbackLabel, netAmount } from "@/lib/cashback";
-import { categoryBg, categoryColor, categoryIcon } from "@/lib/chartTheme";
 import { formatAmount, formatUsd } from "@/lib/format";
 import { myShare } from "@/lib/share";
 import type { Category, Movement } from "@/types";
 
+/** Lo compartido es lo normal, así que no se anota: solo se dice la excepción. */
 const SPLIT_LABEL: Record<string, string> = {
-  shared: "Compartido",
   payer_only: "Solo pagador",
   other_only: "Solo del otro",
 };
 
+/** Fila de un movimiento: qué fue, dónde y cuánto. A la derecha van el USD y la
+ *  moneda original; "tu parte" vive en el detalle, salvo en las vistas
+ *  personales (`preferShare`), donde es el monto principal. */
 export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, onDelete, readOnly = false, preferShare = false }: {
   mv: Movement;
   myId?: number;
@@ -30,68 +32,50 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
   const isSettlement = mv.type === "settlement";
   const cbLabel = isSettlement ? null : cashbackLabel(mv);
   const share = myId != null ? myShare(mv, myId) : 0;
-  const Icon = isSettlement ? Handshake : categoryIcon(category?.name);
-  const color = isSettlement ? "var(--color-ink-3)" : categoryColor(category?.name ?? null);
-  const bg = isSettlement ? "var(--color-surface-2)" : categoryBg(category?.name ?? null);
   const showSharePrimary = preferShare && !isSettlement && myId != null;
+
+  // Con el total ya a la vista, repetirlo como "de USD X" no agrega nada.
+  const isPart = showSharePrimary && Math.abs(share - Number(mv.amount_usd)) >= 0.005;
+  const status = mv.status === "awaiting" ? "Por confirmar" : mv.status === "pending" ? "Pendiente" : null;
+  const splitLabel = isSettlement ? "Saldo" : SPLIT_LABEL[mv.split];
 
   const body = (
     <>
-      <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-        style={{ background: bg, color }}
-        aria-hidden="true"
-      >
-        <Icon size={17} strokeWidth={2} />
-      </span>
+      <CategoryIcon name={category?.name} settlement={isSettlement} />
 
       <div className="min-w-0 flex-1">
-        {/* Los badges van FUERA del truncate y con shrink-0: adentro del <p>
-            desaparecían justo en las descripciones largas (las cuotas siempre lo
-            son, por el sufijo "(i/n)"), que es donde más importa verlos. */}
-        <div className="flex min-w-0 items-baseline gap-1.5">
-          <p className="min-w-0 truncate font-semibold text-ink">
-            {mv.description || (isSettlement ? "Pago (saldo)" : "Sin descripción")}
-          </p>
-          {(mv.status === "pending" || mv.status === "awaiting") && (
-            <Badge tone="amber" size="sm" caps className="shrink-0">
-              {mv.status === "awaiting" ? "Por confirmar" : "Pendiente"}
-            </Badge>
+        <p className="line-clamp-2 break-words font-semibold leading-snug text-ink">
+          {mv.description || (isSettlement ? "Pago (saldo)" : "Sin descripción")}
+        </p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-note text-ink-3">
+          {status && <span className="font-semibold text-accent-amber-ink">{status}</span>}
+          {mv.city_name && (
+            <span className="inline-flex min-w-0 items-center gap-1">
+              {flag && <Flag flag={flag} className="shrink-0 text-meta" />}
+              {mv.city_name}
+            </span>
           )}
+          {splitLabel && <span>{splitLabel}</span>}
           {cbLabel && (
-            <Badge tone="teal" size="sm" caps className="shrink-0" title={`Cashback ${cbLabel}`}>
-              CB {cbLabel}
-            </Badge>
+            <span className="font-semibold text-accent-teal-ink">Cashback {cbLabel}</span>
           )}
-        </div>
-        <p className="mt-0.5 truncate text-xs text-ink-3">
-          {mv.city_name ? (
-            <>
-              {flag && <Flag flag={flag} className="mr-1 text-meta" />}
-              {mv.city_name} ·{" "}
-            </>
-          ) : null}
-          {isSettlement ? "Saldo" : SPLIT_LABEL[mv.split] ?? mv.split}
         </p>
       </div>
 
       <div className="shrink-0 text-right">
-        <p className="font-tabular font-bold text-ink">
+        <p className="font-tabular font-bold leading-snug text-ink">
           {formatUsd(showSharePrimary ? String(share) : mv.amount_usd)}
+          {mv.fx_source === "fallback" && (
+            <span className="ml-1 text-danger" title="Tasa aproximada">≈</span>
+          )}
         </p>
-        {mv.currency !== "USD" && (
-          <p className="font-tabular text-xs text-ink-3">
-            {mv.currency} {formatAmount(String(netAmount(mv)))}
-            {mv.fx_source === "fallback" && (
-              <span className="ml-1 font-bold text-danger" title="Tasa aproximada (fallback)">≈</span>
-            )}
-          </p>
-        )}
-        {showSharePrimary ? (
-          <p className="font-tabular text-meta text-ink-faint">ticket {formatUsd(mv.amount_usd)}</p>
+        {isPart ? (
+          <p className="mt-0.5 font-tabular text-note text-ink-3">de {formatUsd(mv.amount_usd)}</p>
         ) : (
-          !isSettlement && myId != null && (
-            <p className="font-tabular text-meta text-ink-faint">tu parte {formatUsd(String(share))}</p>
+          mv.currency !== "USD" && (
+            <p className="mt-0.5 font-tabular text-note text-ink-3">
+              {mv.currency} {formatAmount(String(netAmount(mv)))}
+            </p>
           )
         )}
       </div>
@@ -99,32 +83,32 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
   );
 
   return (
-    <div className="flex items-center gap-1 border-b border-border last:border-b-0">
+    <div className="list-row flex items-center">
       {onOpen ? (
         <button
           onClick={() => onOpen(mv)}
           aria-label={`Ver detalle de ${mv.description || "movimiento"}`}
-          className="-mx-2 flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-left transition-[background-color,transform] hover:bg-surface-2/60 active:scale-[0.99] focus-ring-inset"
+          className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-ring-inset"
         >
           {body}
         </button>
       ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-3 py-3">{body}</div>
+        <div className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2.5">{body}</div>
       )}
 
       {/* Acciones inline solo en desktop; en mobile viven en el sheet de detalle. */}
       {!readOnly && (
-        <div className="-mr-2 hidden shrink-0 items-center lg:flex">
+        <div className="hidden shrink-0 pr-2 items-center lg:flex">
           <button
             aria-label={`Editar ${mv.description || "movimiento"}`}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
             onClick={() => onEdit?.(mv)}
           >
             <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
           </button>
           <button
             aria-label={`Borrar ${mv.description || "movimiento"}`}
-            className="focus-ring-danger flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-danger-bg hover:text-danger"
+            className="focus-ring-danger flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-danger-bg hover:text-danger"
             onClick={() => onDelete?.(mv)}
           >
             <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />

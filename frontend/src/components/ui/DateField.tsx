@@ -28,17 +28,17 @@ export default function DateField({
 }) {
   return (
     <div
-      className={cn("focus-ring-within relative rounded-lg", className)}
+      className={cn("focus-ring-within relative rounded-xl", className)}
     >
       <div
         aria-hidden="true"
-        className="flex min-h-[44px] w-full min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-base font-medium"
+        className="flex min-h-[50px] w-full min-w-0 items-center gap-2 rounded-xl bg-surface-2 px-4 text-base font-medium"
       >
-        <Calendar size={15} strokeWidth={2} className="shrink-0 text-ink-faint" />
+        <Calendar size={15} strokeWidth={2} className="shrink-0 text-ink-3" />
         {value ? (
           <span className="truncate font-tabular text-ink">{display(value)}</span>
         ) : (
-          <span className="truncate text-ink-faint">{placeholder}</span>
+          <span className="truncate text-ink-3">{placeholder}</span>
         )}
       </div>
       {/* El input real, transparente, cubre todo el control. El indicador de

@@ -31,14 +31,14 @@ function PaceTooltip({ active, payload }: { active?: boolean; payload?: { payloa
   if (!active || !payload?.length) return null;
   const r = payload[0].payload;
   return (
-    <div className="rounded-xl border border-border bg-surface px-3 py-2 soft-pop">
+    <div className="rounded-xl bg-surface px-3 py-2 soft-float">
       <div className="text-sm font-semibold text-ink">{r.name}</div>
       <div className="mt-0.5 font-tabular text-sm text-ink-2">
-        {formatUsd(r.perDayStr)}/día · {r.nights} noche{r.nights === 1 ? "" : "s"}
+        {formatUsd(r.perDayStr)} por día, {r.nights} noche{r.nights === 1 ? "" : "s"}
       </div>
       <div className="mt-1">
         {r.status === "future" ? (
-          <span className="text-meta font-medium text-ink-3">reservado</span>
+          <span className="text-meta font-medium text-ink-3">Reservado</span>
         ) : (
           <DeltaBadge pct={r.delta} />
         )}
@@ -101,7 +101,6 @@ export default function CityPaceChart({
 
   const avg = trip.avg_per_day_usd ? parseMoney(trip.avg_per_day_usd) : 0;
   const showAvg = trip.status !== "not_started" && avg > 0;
-  const many = rows.length > 5;
   // Dominio explícito y compartido: con XAxis oculto, Recharts le inventaba a
   // las barras un dominio distinto del que usaba el ReferenceLine (barras
   // diminutas, promedio fuera de escala). Fijarlo alinea barras y línea.
@@ -110,17 +109,16 @@ export default function CityPaceChart({
   return (
     <Card className="flex h-full flex-col p-5">
       <SectionHeader
-        quiet
         className="mb-4"
         hint={
           showAvg ? (
             <>
-              promedio <span className="font-tabular font-semibold">{formatUsd(trip.avg_per_day_usd!)}</span>
+              Promedio <span className="font-tabular font-semibold">{formatUsd(trip.avg_per_day_usd!)}</span> por día
             </>
           ) : undefined
         }
       >
-        {title} ($/día)
+        {title}
       </SectionHeader>
       {/* relative + hijo absoluto: el 100% del ResponsiveContainer necesita una
           altura definida; min-height sola no la da y el chart colapsa a 0. */}
@@ -152,7 +150,7 @@ export default function CityPaceChart({
                 <YAxis
                   type="category"
                   dataKey="name"
-                  tick={<CityTick fontSize={many ? 11 : 12} />}
+                  tick={<CityTick fontSize={12} />}
                   tickLine={false}
                   axisLine={false}
                   width={96}
@@ -174,7 +172,7 @@ export default function CityPaceChart({
                     dataKey="perDayStr"
                     position="right"
                     formatter={(v: unknown) => formatAmount(String(v))}
-                    style={{ fill: "var(--color-ink-2)", fontSize: 11, fontWeight: 700 }}
+                    style={{ fill: "var(--color-ink-2)", fontSize: 12, fontWeight: 700 }}
                   />
                 </Bar>
               </BarChart>

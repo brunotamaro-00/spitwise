@@ -23,40 +23,40 @@ export default function CityRow({ c, onEdit }: { c: CityBudget; onEdit: () => vo
       type="button"
       onClick={onEdit}
       aria-label={`Editar el plan de ${c.city_name}`}
-      className="focus-ring-inset flex w-full min-h-[56px] cursor-pointer flex-col gap-1.5 border-b border-border py-3 text-left transition-[background-color,transform] last:border-0 hover:bg-surface-2/60 active:scale-[0.99]"
+      className="focus-ring-inset list-row [--from:1.25rem] flex min-h-16 w-full cursor-pointer flex-col gap-2 px-5 py-4 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2"
     >
       <div className="flex w-full items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
+          <p className="flex items-center gap-1.5 font-bold leading-snug text-ink">
             {c.country_flag && <Flag flag={c.country_flag} className="shrink-0 text-sm leading-none" />}
             <span className="min-w-0 truncate">{c.city_name}</span>
             {c.status === "current" && (
-              <Badge tone="brick" size="sm" caps className="shrink-0">
-                hoy
+              <Badge tone="brick" size="sm" className="shrink-0">
+                Hoy
               </Badge>
             )}
           </p>
-          <p className="mt-0.5 text-meta font-medium text-ink-3">
+          <p className="mt-0.5 text-note text-ink-3">
             {c.nights} noche{c.nights === 1 ? "" : "s"}
-            {plan ? <> · plan <span className="font-tabular">{plan}</span></> : <> · sin plan</>}
-            {c.note && <> · {c.note}</>}
+            {plan ? <>, plan <span className="whitespace-nowrap font-tabular">{plan}</span></> : <>, sin plan</>}
           </p>
+          {c.note && <p className="text-note text-ink-3">{c.note}</p>}
         </div>
 
         <div className="flex shrink-0 flex-col items-end gap-1">
           {!hasPlan ? (
             <Badge tone="brick">
               <Plus size={11} strokeWidth={2.5} aria-hidden="true" />
-              definir
+              Definir
             </Badge>
           ) : value && !isZeroMoney(value) ? (
-            <span className="font-tabular text-sm font-bold text-ink">
+            <span className="font-tabular font-bold leading-snug text-ink">
               {formatUsd(value, "whole")}
-              <span className="font-sans text-meta font-medium text-ink-3">/día</span>
+              <span className="font-sans text-note font-medium text-ink-3"> por día</span>
             </span>
           ) : (
-            <span className="text-meta font-medium text-ink-faint">
-              {future ? "por venir" : "—"}
+            <span className="text-note text-ink-3">
+              {future ? "Por venir" : "—"}
             </span>
           )}
           <BandBadge

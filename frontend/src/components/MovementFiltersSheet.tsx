@@ -5,7 +5,7 @@ import Flag from "@/components/Flag";
 import Button from "@/components/ui/Button";
 import DateRangeField from "@/components/ui/DateRangeField";
 import { Label } from "@/components/ui/Field";
-import Modal from "@/components/ui/Modal";
+import Modal, { SaveBar } from "@/components/ui/Modal";
 import Switch from "@/components/ui/Switch";
 import { categoryBg, categoryColor, categoryIcon } from "@/lib/chartTheme";
 import type { Category } from "@/types";
@@ -27,8 +27,8 @@ export const NO_CITY = "__general__";
 export const NO_CITY_LABEL = "Sin ciudad";
 
 const chipBase =
-  "flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-note font-semibold transition-colors focus-ring";
-const chipIdle = "border-border bg-surface text-ink-2 hover:bg-surface-2";
+  "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors focus-ring";
+const chipIdle = "border-transparent bg-surface-2 text-ink-2 hover:bg-border";
 
 /** Bottom sheet de filtros de /movimientos: toggle "solo míos", categorías como
  *  chips con ícono (mismo lenguaje que el alta de gasto), ciudades como chips
@@ -47,11 +47,11 @@ export default function MovementFiltersSheet({
 }) {
   return (
     <Modal title="Filtros" onClose={onClose}>
-      <div className="flex flex-col gap-5">
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2/60 p-3.5">
+      <div className="flex flex-col gap-5 pb-4">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 p-4">
           <div>
             <p className="text-sm font-semibold text-ink">Solo movimientos míos</p>
-            <p className="mt-0.5 text-xs text-ink-3">Oculta lo que no te involucra</p>
+            <p className="mt-0.5 text-note text-ink-3">Oculta lo que no te involucra</p>
           </div>
           <Switch
             checked={filters.onlyMine}
@@ -81,7 +81,7 @@ export default function MovementFiltersSheet({
                       borderColor: categoryColor(c.name),
                     } : undefined}
                   >
-                    <Icon size={13} strokeWidth={2} aria-hidden="true" />
+                    <Icon size={15} strokeWidth={2} aria-hidden="true" />
                     {c.name}
                   </motion.button>
                 );
@@ -107,7 +107,7 @@ export default function MovementFiltersSheet({
                     className={`${chipBase} ${active ? "border-brick bg-brick-bg text-brick-ink" : chipIdle}`}
                   >
                     {isNone
-                      ? <MapPinOff size={13} strokeWidth={2} aria-hidden="true" />
+                      ? <MapPinOff size={15} strokeWidth={2} aria-hidden="true" />
                       : c.flag && <Flag flag={c.flag} className="text-sm leading-none" />}
                     {isNone ? NO_CITY_LABEL : c.name}
                   </motion.button>
@@ -127,7 +127,8 @@ export default function MovementFiltersSheet({
         </div>
       </div>
 
-      <div className="mt-6 flex gap-2">
+      <SaveBar>
+      <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={onClear} disabled={activeCount === 0}>
           Limpiar
         </Button>
@@ -135,6 +136,7 @@ export default function MovementFiltersSheet({
           Listo
         </Button>
       </div>
+      </SaveBar>
     </Modal>
   );
 }

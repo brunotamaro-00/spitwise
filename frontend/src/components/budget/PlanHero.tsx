@@ -14,18 +14,18 @@ export default function PlanHero({ plan, finished }: { plan: TripPlan; finished:
   const total = bandText(plan.living_budget_min_usd, plan.living_budget_max_usd);
 
   return (
-    <Hero eyebrow={finished ? "El plan · viaje terminado" : "El plan"}>
+    <Hero eyebrow={finished ? "El plan, viaje terminado" : "El plan"}>
       {total ? (
         <>
           <p className="mt-2 font-display text-4xl leading-none tracking-display font-tabular lg:text-5xl">
             {total}
           </p>
           <p className="mt-3 text-sm text-white/85">
-            vivir · {plan.budget_nights} noches ·{" "}
+            Vivir {plan.budget_nights} noches, a{" "}
             <span className="font-tabular font-semibold text-white">
               {formatUsd(plan.avg_target_daily_usd ?? "0", "whole")}
-            </span>
-            /día promedio
+            </span>{" "}
+            por día en promedio
           </p>
         </>
       ) : (
@@ -47,22 +47,22 @@ export default function PlanHero({ plan, finished }: { plan: TripPlan; finished:
           )}
           <span className="font-semibold text-white">{plan.next_stop.city_name}</span>
           {plan.next_stop.arrival_date && (
-            <span>· {formatShortDate(plan.next_stop.arrival_date)}</span>
+            <span>el {formatShortDate(plan.next_stop.arrival_date)}</span>
           )}
           {bandText(plan.next_stop.target_min_usd, plan.next_stop.target_max_usd) && (
             <span>
-              ·{" "}
+              con{" "}
               <span className="font-tabular font-semibold text-white">
                 {bandText(plan.next_stop.target_min_usd, plan.next_stop.target_max_usd)}
-              </span>
-              /día
+              </span>{" "}
+              por día
             </span>
           )}
         </div>
       )}
 
       {!cov.complete && plan.budget_nights > 0 && (
-        <p className="mt-3 text-xs text-white/70">{cov.text}</p>
+        <p className="mt-3 text-note text-white/85">{cov.text}</p>
       )}
     </Hero>
   );

@@ -1,12 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { LogOut } from "lucide-react";
+import { createContext, useCallback, useContext, useState } from "react";
 
-import { lastPerson, rememberPerson, switchUser } from "@/api/auth";
+import { lastPerson, logout, rememberPerson, switchUser } from "@/api/auth";
 import { listUsers } from "@/api/users";
+import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
+import { cn } from "@/lib/cn";
 import { capitalize } from "@/lib/format";
 import { usePublicConfig } from "@/lib/useConfig";
-import type { User } from "@/types";
+import { useMe } from "@/lib/useMe";
+
+const OpenPerson = createContext<() => void>(() => {});
 
 /**
  * Quién sos, decidido adentro de la app — el login solo abre la puerta.
@@ -22,8 +27,13 @@ import type { User } from "@/types";
  * En la demo nunca: quien llega desde el CV entra como Bruno y no le
  * preguntamos nada — pero el switcher sigue a mano, que el split por persona es
  * de lo que hay para mostrar.
+ *
+ * El diálogo vive una sola vez en el `Layout` y los avatares (`PersonButton`:
+ * encabezado de cada página y sidebar) solo lo abren. Con el diálogo adentro de
+ * cada avatar, el prompt inicial se abría dos veces, uno encima del otro.
  */
-export default function PersonSwitcher({ me }: { me: User | undefined }) {
+export default function PersonProvider({ children }: { children: React.ReactNode }) {
+  const { data: me } = useMe();
   const config = usePublicConfig();
   const isDemo = config?.demo ?? false;
   // El prompt inicial se decide una sola vez, al montar: si se recalculara,
@@ -36,6 +46,7 @@ export default function PersonSwitcher({ me }: { me: User | undefined }) {
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: listUsers });
 
   const showing = open || prompting;
+  const show = useCallback(() => setOpen(true), []);
 
   function close() {
     setPrompting(false);
@@ -62,15 +73,8 @@ export default function PersonSwitcher({ me }: { me: User | undefined }) {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={`Estás como ${me ? capitalize(me.username) : "invitado"}. Cambiar de persona`}
-        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-surface-2 text-sm font-bold text-ink-2 transition-colors hover:bg-brick-bg hover:text-brick-ink focus-ring"
-      >
-        {me ? capitalize(me.username).slice(0, 1) : "·"}
-      </button>
+    <OpenPerson.Provider value={show}>
+      {children}
 
       {showing && (
         <Modal title="¿Quién sos?" onClose={close} locked={busy !== null} size="sm">
@@ -79,7 +83,7 @@ export default function PersonSwitcher({ me }: { me: User | undefined }) {
           </p>
 
           {err ? (
-            <p role="alert" className="mb-3 rounded-lg bg-danger-bg px-3 py-2 text-sm font-semibold text-danger">
+            <p role="alert" className="mb-3 rounded-xl bg-danger-bg px-3 py-2 text-sm font-semibold text-danger">
               {err}
             </p>
           ) : null}
@@ -94,15 +98,12 @@ export default function PersonSwitcher({ me }: { me: User | undefined }) {
                   autoFocus={i === 0}
                   disabled={busy !== null}
                   onClick={() => { choose(u.username); }}
-                  className={`flex w-full min-h-[52px] cursor-pointer items-center justify-between rounded-xl border-2 px-4 text-left transition-colors disabled:opacity-55 focus-ring ${
-                    active
-                      ? "border-brick bg-brick-bg text-brick-ink"
-                      : "border-border bg-surface-2 text-ink hover:border-border-strong"
+                  className={`flex w-full min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl px-3 text-left transition-colors disabled:opacity-55 focus-ring ${
+                    active ? "bg-brick-bg text-brick-ink" : "bg-surface-2 text-ink hover:bg-border"
                   }`}
                 >
-                  <span className="text-sm font-extrabold uppercase tracking-caps">
-                    {capitalize(u.username)}
-                  </span>
+                  <Initial name={u.username} className="bg-surface" />
+                  <span className="flex-1 text-base font-bold">{capitalize(u.username)}</span>
                   {busy === u.username ? (
                     <span className="text-meta font-semibold text-ink-3">Entrando…</span>
                   ) : active ? (
@@ -112,8 +113,56 @@ export default function PersonSwitcher({ me }: { me: User | undefined }) {
               );
             })}
           </div>
+
+          {/* En el prompt del primer ingreso no va: recién estás entrando. */}
+          {!prompting && (
+            <Button
+              variant="ghost"
+              disabled={busy !== null}
+              className="mt-3 w-full"
+              onClick={() => { void logout().then(() => { window.location.assign("/login"); }); }}
+            >
+              <LogOut size={17} strokeWidth={2} aria-hidden="true" />
+              Cerrar sesión
+            </Button>
+          )}
         </Modal>
       )}
-    </>
+    </OpenPerson.Provider>
+  );
+}
+
+function Initial({ name, className }: { name: string | undefined; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold text-ink-2",
+        className,
+      )}
+    >
+      {name ? capitalize(name).slice(0, 1) : ""}
+    </span>
+  );
+}
+
+/** Avatar que abre el selector de persona. `withName` lo usa el sidebar. */
+export function PersonButton({ withName = false, className }: { withName?: boolean; className?: string }) {
+  const open = useContext(OpenPerson);
+  const { data: me } = useMe();
+  return (
+    <button
+      type="button"
+      onClick={open}
+      aria-haspopup="dialog"
+      aria-label={`Estás como ${me ? capitalize(me.username) : "invitado"}. Cambiar de persona`}
+      className={cn(
+        "flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2.5 rounded-full transition-opacity hover:opacity-75 focus-ring",
+        className,
+      )}
+    >
+      <Initial name={me?.username} className={withName ? "bg-surface-2" : "soft-card"} />
+      {withName && me && <span className="text-sm font-semibold text-ink-2">{capitalize(me.username)}</span>}
+    </button>
   );
 }

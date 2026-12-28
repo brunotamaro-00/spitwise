@@ -28,7 +28,7 @@ export function isZeroMoney(s: string | null | undefined): boolean {
  *  totales por día — donde los centavos son el dato.
  *
  *  `whole` es para las cifras grandes (hero, KPI, chips de ciudad, ritmo,
- *  centro del donut): ahí el decimal es ruido y además no entra. Medido con
+ *  cifras de apoyo): ahí el decimal es ruido y además no entra. Medido con
  *  Anton a 60px en un viewport de 402px, "USD 12.345,6" son 330,6px contra
  *  322px disponibles — el hero se partía en dos líneas pasando los 10.000.
  *  Sin decimales, "USD 123.456" mide 316,8px y entra. */

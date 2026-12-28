@@ -1,10 +1,10 @@
-import { BedDouble, Plane, TrendingUp, UtensilsCrossed } from "lucide-react";
+import { BedDouble, Plane, UtensilsCrossed } from "lucide-react";
 
 import AnimatedUsd from "@/components/ui/AnimatedUsd";
 import Card from "@/components/ui/Card";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { lodgingCoverage, tripCostRead } from "@/lib/budget";
-import { formatUsd } from "@/lib/format";
+import { capitalize, formatUsd } from "@/lib/format";
 import type { FixedBlock, TripCost } from "@/types";
 
 /** Cuánto sale el viaje entero, y de qué está hecho.
@@ -49,31 +49,31 @@ export default function TripCostCard({
 
   return (
     <Card className="p-5">
-      <SectionHeader icon={TrendingUp} iconTone="teal" hint="por persona">
+      <SectionHeader hint="por persona">
         Proyección del viaje
       </SectionHeader>
 
-      <p className="mt-4 text-meta font-semibold uppercase tracking-caps text-ink-3">
-        {read.label}
+      <p className="mt-3 text-sm text-ink-2">
+        {capitalize(read.label)}
       </p>
-      <p className="font-display text-4xl leading-none tracking-display text-ink font-tabular">
+      <p className="mt-1 font-display text-4xl leading-none tracking-display text-ink font-tabular">
         <AnimatedUsd value={read.amountUsd} />
       </p>
 
-      <div className="mt-4 flex flex-col">
+      <div className="mt-3 flex flex-col">
         {rows.map(({ icon: Icon, label, hint, usd }) => (
           <div
             key={label}
-            className="flex items-center gap-3 border-b border-border py-2.5 last:border-0"
+            className="list-row [--from:3.25rem] flex items-center gap-3 py-3"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-3">
-              <Icon size={16} strokeWidth={2} aria-hidden="true" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[32%] bg-surface-2 text-ink-2">
+              <Icon size={19} strokeWidth={2} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-ink-2">{label}</span>
-              {hint && <span className="block text-meta font-medium text-ink-faint">{hint}</span>}
+              <span className="block font-semibold text-ink">{label}</span>
+              {hint && <span className="block text-note text-ink-3">{capitalize(hint)}</span>}
             </span>
-            <span className="shrink-0 font-tabular text-sm font-bold text-ink">
+            <span className="shrink-0 font-tabular font-bold text-ink">
               {formatUsd(usd, "whole")}
             </span>
           </div>

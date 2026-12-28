@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { listCategories } from "@/api/categories";
+import CategoryIcon from "@/components/CategoryIcon";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import SectionHeader from "@/components/ui/SectionHeader";
-import { categoryBg, categoryColor, categoryIcon } from "@/lib/chartTheme";
+import { categoryColor } from "@/lib/chartTheme";
 import { categoryPerDay } from "@/lib/budget";
 import { formatUsd } from "@/lib/format";
 import type { CategoryMix, CurrentCityBudget } from "@/types";
@@ -54,28 +55,22 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
   return (
     <Card className="p-5">
       <SectionHeader>En qué se te va</SectionHeader>
-      <p className="mt-0.5 text-meta font-medium text-ink-3">
-        Vivir en {c.city_name}, sin alojamiento · tu parte
+      <p className="mt-0.5 text-note text-ink-3">
+        Tu parte en {c.city_name}, sin alojamiento
       </p>
 
-      <ul className="mt-3 flex flex-col gap-3">
+      <ul className="mt-4 flex flex-col gap-4">
         {rows.map((m) => {
           const name = m.category_id == null ? null : names.get(m.category_id) ?? null;
-          const Icon = categoryIcon(name);
           const color = categoryColor(name);
           const chip = mixChip(m);
           const perDay = categoryPerDay(m);
           return (
             <li key={m.category_id ?? "none"} className="flex items-center gap-3">
-              <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                style={{ backgroundColor: categoryBg(name), color }}
-              >
-                <Icon size={15} strokeWidth={2} aria-hidden="true" />
-              </span>
+              <CategoryIcon name={name} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
-                  <span className="min-w-0 truncate text-sm font-semibold text-ink">
+                  <span className="min-w-0 truncate font-semibold text-ink">
                     {name ?? "Sin categoría"}
                   </span>
                   {chip && (
@@ -85,10 +80,10 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
                   )}
                 </span>
                 {perDay && (
-                  <span className="mt-0.5 block text-meta font-medium text-ink-3">
+                  <span className="mt-0.5 block text-note text-ink-3">
                     <span className="font-tabular">{perDay.rate}</span>
                     {perDay.delta && (
-                      <> · <span className="font-tabular">{perDay.delta}</span></>
+                      <>, <span className="font-tabular">{perDay.delta}</span></>
                     )}
                   </span>
                 )}
@@ -106,11 +101,11 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
                 </span>
               </span>
               <span className="shrink-0 text-right">
-                <span className="block font-tabular text-sm font-bold text-ink">
+                <span className="block font-tabular font-bold text-ink">
                   {formatUsd(m.living_usd, "whole")}
                 </span>
                 {m.share_pct != null && (
-                  <span className="block font-tabular text-meta font-medium text-ink-3">
+                  <span className="block font-tabular text-note text-ink-3">
                     {Math.round(m.share_pct)}%
                   </span>
                 )}

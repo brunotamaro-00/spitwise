@@ -3,12 +3,7 @@ import { AnimatePresence, motion, useDragControls, useReducedMotion } from "moti
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { DURATION } from "@/lib/motion";
-
-// Spring gestual: comparte física con el drag-to-dismiss (el sheet que soltás
-// vuelve con la misma inercia con la que entró). Deliberadamente fuera de la
-// escala de motion — ver la nota de SPRING_* en lib/motion.ts.
-const SPRING = { type: "spring", stiffness: 420, damping: 38 } as const;
+import { SHEET_CLOSE, SHEET_OPEN } from "@/lib/motion";
 
 /** Cuántos diálogos hay abiertos ahora mismo.
  *
@@ -117,11 +112,10 @@ export default function Modal({ title, onClose, children, size = "md", locked = 
     <AnimatePresence onExitComplete={onClose}>
       {open && (
         <motion.div
-          className="fixed inset-0 z-(--z-overlay) flex items-end justify-center bg-ink/40 backdrop-blur-[2px] sm:items-center"
+          className="fixed inset-0 z-(--z-overlay) flex items-end justify-center bg-ink/45 pb-(--kb) sm:items-center"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: DURATION.quick }}
+          animate={{ opacity: 1, transition: SHEET_OPEN }}
+          exit={{ opacity: 0, transition: SHEET_CLOSE }}
           onClick={requestClose}
         >
           <motion.div
@@ -131,9 +125,14 @@ export default function Modal({ title, onClose, children, size = "md", locked = 
             aria-label={title}
             tabIndex={-1}
             initial={isSheet ? { y: "100%" } : { opacity: 0, scale: 0.96, y: 8 }}
-            animate={isSheet ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={isSheet ? { y: "100%" } : { opacity: 0, scale: 0.97, y: 8 }}
-            transition={reduced ? { duration: 0 } : SPRING}
+            animate={{
+              ...(isSheet ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }),
+              transition: reduced ? { duration: 0 } : SHEET_OPEN,
+            }}
+            exit={{
+              ...(isSheet ? { y: "100%" } : { opacity: 0, scale: 0.97, y: 8 }),
+              transition: reduced ? { duration: 0 } : SHEET_CLOSE,
+            }}
             drag={isSheet ? "y" : false}
             dragControls={dragControls}
             dragListener={false}
@@ -142,20 +141,20 @@ export default function Modal({ title, onClose, children, size = "md", locked = 
             onDragEnd={(_, info) => {
               if (info.offset.y > 110 || info.velocity.y > 700) requestClose();
             }}
-            className={`max-h-[92dvh] w-full ${size === "sm" ? "max-w-sm" : "max-w-md"} overflow-y-auto overscroll-contain rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none soft-pop sm:max-h-[85dvh] sm:rounded-2xl`}
+            className={`max-h-[calc(92dvh-var(--kb))] w-full ${size === "sm" ? "sm:max-w-sm" : "sm:max-w-md"} scroll-pb-24 scroll-pt-20 overflow-y-auto overscroll-contain rounded-t-[1.75rem] bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] outline-none soft-pop sm:max-h-[85dvh] sm:rounded-[1.75rem]`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Handle + header: zona de arrastre del sheet en mobile. */}
             <div
-              className="-mx-5 -mt-5 touch-none px-5 pt-3 sm:touch-auto sm:pt-5"
+              className="sticky -top-5 z-20 -mx-5 -mt-5 touch-none bg-surface px-5 pt-3 sm:touch-auto sm:pt-5"
               onPointerDown={(e) => { if (isSheet) dragControls.start(e); }}
             >
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border-strong sm:hidden" aria-hidden="true" />
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
+              <div className="flex items-center justify-between pb-3">
                 <h2 className="text-xl font-bold text-ink">{title}</h2>
                 <button
                   aria-label="Cerrar"
-                  className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
+                  className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center -mr-2 justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
                   onClick={requestClose}
                 >
                   <X size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -168,5 +167,15 @@ export default function Modal({ title, onClose, children, size = "md", locked = 
       )}
     </AnimatePresence>,
     document.body,
+  );
+}
+
+/** Pie de una hoja con la acción principal: queda siempre a la vista, también
+ *  con el teclado del celular abierto (`--kb`). */
+export function SaveBar({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="sticky bottom-[calc(-1*max(1.25rem,env(safe-area-inset-bottom)))] z-10 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
+      {children}
+    </div>
   );
 }

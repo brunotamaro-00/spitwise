@@ -22,41 +22,40 @@ export default function BalanceHero({ balance, names, myId, onSettle }: {
           <Check size={22} strokeWidth={2.5} aria-hidden="true" />
         </span>
         <div>
-          <p className="text-meta font-semibold uppercase tracking-eyebrow text-ink-3">Balance</p>
-          <p className="font-display text-xl leading-tight text-success">Están a mano</p>
+          <p className="font-bold text-success">Están a mano</p>
+          <p className="text-note text-ink-3">Ninguno le debe al otro</p>
         </div>
       </Card>
     );
   }
 
+  const debtor = names[balance.debtor_id!] ?? "Alguien";
+  const creditor = names[balance.creditor_id!] ?? "el otro";
+  const strong = (n: string) => <span className="font-bold text-ink">{n}</span>;
+
   return (
-    <Card className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-5">
-      <div className="flex min-w-0 items-center gap-3.5">
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-          iAmCreditor ? "bg-success-bg text-success" : "bg-brick-bg text-brick"
-        }`}>
-          <Handshake size={20} strokeWidth={2} aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-meta font-semibold uppercase tracking-eyebrow text-ink-3">Balance</p>
-          <p className="truncate text-sm text-ink-2">
-            <span className="font-bold text-ink">{names[balance.debtor_id!] ?? "Alguien"}</span>{" "}
-            le debe a{" "}
-            <span className="font-bold text-ink">{names[balance.creditor_id!] ?? "el otro"}</span>
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-4">
+    <Card className="flex items-center gap-3 p-4 pl-5">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-ink-2">
+          {iAmCreditor ? (
+            <>{strong(debtor)} te debe</>
+          ) : balance.debtor_id === myId ? (
+            <>Le debés a {strong(creditor)}</>
+          ) : (
+            <>{strong(debtor)} le debe a {strong(creditor)}</>
+          )}
+        </p>
         <NumberPopIn
           value={formatUsd(balance.amount_usd)}
-          className={`font-display text-wordmark leading-none font-tabular ${
+          className={`mt-1 font-display text-wordmark leading-none font-tabular ${
             iAmCreditor ? "text-success" : "text-brick"
           }`}
         />
-        <Button variant="secondary" size="sm" onClick={onSettle}>
-          Saldar
-        </Button>
       </div>
+      <Button variant="secondary" size="sm" onClick={onSettle}>
+        <Handshake size={17} strokeWidth={2} aria-hidden="true" />
+        Saldar
+      </Button>
     </Card>
   );
 }

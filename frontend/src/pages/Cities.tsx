@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, BedDouble, ExternalLink, MapPin, Receipt, TrendingUp, UtensilsCrossed } from "lucide-react";
+import { Archive, ExternalLink, MapPin } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -10,20 +10,20 @@ import { getCityByCategory, getCityMovements, getCitySummary, getStops } from "@
 import { getPace } from "@/api/dashboard";
 import { deleteMovement } from "@/api/movements";
 import AddMovementDialog from "@/components/AddMovementDialog";
-import CategoryDonut from "@/components/CategoryDonut";
+import CategoryList from "@/components/CategoryList";
 import DeltaBadge from "@/components/DeltaBadge";
-import DayHeader from "@/components/DayHeader";
 import Flag from "@/components/Flag";
-import MovementRow from "@/components/MovementRow";
+import MovementDays from "@/components/MovementDays";
 import MovementSheet from "@/components/MovementSheet";
+import PageHeader from "@/components/PageHeader";
 import AnimatedUsd from "@/components/ui/AnimatedUsd";
-import { PageTitle } from "@/components/ui/Brand";
+import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
-import Hero from "@/components/ui/Hero";
-import Kpi from "@/components/ui/Kpi";
+import Hero, { HeroStats } from "@/components/ui/Hero";
+import { ListEnd } from "@/components/ui/Llama";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Skeleton from "@/components/ui/Skeleton";
 import SkeletonReveal from "@/components/ui/SkeletonReveal";
@@ -34,6 +34,9 @@ import { dayTotalShare, groupByDay } from "@/lib/groupByDay";
 import { invalidateLedger } from "@/lib/queryClient";
 import { useMe } from "@/lib/useMe";
 import type { Category, CityPace, Movement } from "@/types";
+
+/** Movimientos a la vista antes de "Ver todos". */
+const FIRST = 10;
 
 function fmtRange(a: string | null, b: string | null): string | null {
   if (!a && !b) return null;
@@ -49,13 +52,13 @@ function shortRange(a: string | null, b: string | null): string | null {
 
 /** Sub-línea de la chip según el estado de la parada. */
 function chipStatusLine(c: CityPace): string {
-  if (c.is_archived) return "archivada";
+  if (c.is_archived) return "Archivada";
   // "reservado" aclara que el monto de arriba es lo ya cargado, no un ritmo.
   if (c.status === "future") {
     const noches = `${c.nights} noche${c.nights === 1 ? "" : "s"}`;
-    return parseMoney(c.total_usd) > 0 ? `reservado · ${noches}` : `próxima · ${noches}`;
+    return parseMoney(c.total_usd) > 0 ? `Reservado, ${noches}` : `Próxima, ${noches}`;
   }
-  if (c.status === "current") return `en curso · día ${c.elapsed_nights}/${c.nights}`;
+  if (c.status === "current") return `En curso, día ${c.elapsed_nights}/${c.nights}`;
   return shortRange(c.arrival_date, c.departure_date) ?? `${c.movement_count} mov.`;
 }
 
@@ -112,7 +115,24 @@ export default function Cities() {
     [categories],
   );
   const stopMap = useMemo(() => Object.fromEntries(stops.map((s) => [s.slug, s])), [stops]);
-  const groups = useMemo(() => groupByDay(movements), [movements]);
+  // "Ver todos" vale para esta selección: al cambiar de ciudad se vuelve a plegar.
+  const [expandedFor, setExpandedFor] = useState<string | null>(null);
+  const selectionKey = key.join("|");
+  const expanded = expandedFor === selectionKey || movements.length <= FIRST;
+  const groups = useMemo(
+    () => groupByDay(expanded ? movements : movements.slice(0, FIRST)),
+    [movements, expanded],
+  );
+  // El total de cada día sale de la lista entera: con el último día cortado a la
+  // mitad, sumar solo lo visible diría que ese día se gastó menos.
+  const dayTotals = useMemo(
+    () => new Map(groupByDay(movements).map((g) => [g.date, me ? dayTotalShare(g.items, me.id) : 0])),
+    [movements, me],
+  );
+  const flags = useMemo(
+    () => Object.fromEntries(stops.map((s) => [s.slug, s.country_flag])),
+    [stops],
+  );
   const cities = pace?.cities ?? [];
   const paceMap = useMemo(
     () => Object.fromEntries(cities.map((c) => [c.stop_slug, c])) as Record<string, CityPace>,
@@ -161,9 +181,7 @@ export default function Cities() {
   if (cityError) {
     return (
       <div className="flex flex-col gap-5">
-        <div className="animate-rise-in">
-          <PageTitle>Ciudades</PageTitle>
-        </div>
+        <PageHeader title="Ciudades" />
         <ErrorState onRetry={retryCity} />
       </div>
     );
@@ -171,9 +189,7 @@ export default function Cities() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="animate-rise-in">
-        <PageTitle>Ciudades</PageTitle>
-      </div>
+      <PageHeader title="Ciudades" />
 
       {/* Itinerario: una tarjeta por parada, en el orden del viaje, con su
           $/día (alojamiento prorrateado) — comparable entre estadías. */}
@@ -184,10 +200,10 @@ export default function Cities() {
             onClick={() => setParams(new URLSearchParams(), { replace: true })}
             aria-pressed={selected.length === 0}
             whileTap={{ scale: 0.96 }}
-            className={`flex w-[9.5rem] shrink-0 cursor-pointer flex-col items-start gap-1 rounded-2xl border p-3 text-left transition-colors ${
+            className={`flex w-[9.5rem] shrink-0 cursor-pointer flex-col items-start gap-1 rounded-2xl p-3 text-left transition-colors ${
               selected.length === 0
-                ? "focus-ring-inverse border-brick bg-brick text-white soft-pop"
-                : "focus-ring border-border bg-surface text-ink-2 soft-card hover:bg-surface-2"
+                ? "focus-ring bg-brick text-white"
+                : "focus-ring bg-surface text-ink-2 soft-card hover:bg-surface-2"
             }`}
           >
             <span className="text-sm font-bold">Todo el viaje</span>
@@ -195,7 +211,7 @@ export default function Cities() {
               {pace?.trip.avg_per_day_usd ? `${formatUsd(pace.trip.avg_per_day_usd, "whole")}/día` : "—"}
             </span>
             <span className={`text-meta font-medium ${selected.length === 0 ? "text-white/85" : "text-ink-3"}`}>
-              {pace?.trip.status === "not_started" ? "previsto · " : ""}
+              {pace?.trip.status === "not_started" ? "Previsto, " : ""}
               {cities.length} paradas
             </span>
           </motion.button>
@@ -207,12 +223,12 @@ export default function Cities() {
                 onClick={() => toggle(c.stop_slug)}
                 aria-pressed={active}
                 whileTap={{ scale: 0.96 }}
-                className={`flex w-[9.5rem] shrink-0 cursor-pointer flex-col items-start gap-1 rounded-2xl border p-3 text-left transition-colors ${
+                className={`flex w-[9.5rem] shrink-0 cursor-pointer flex-col items-start gap-1 rounded-2xl p-3 text-left transition-colors ${
                   active
-                    ? "focus-ring-inverse border-brick bg-brick text-white soft-pop"
+                    ? "focus-ring bg-brick text-white"
                     : c.status === "future"
-                      ? "focus-ring border-border bg-surface-2/60 text-ink-3 soft-card hover:bg-surface-2"
-                      : "focus-ring border-border bg-surface text-ink-2 soft-card hover:bg-surface-2"
+                      ? "focus-ring bg-surface-2 text-ink-3 hover:bg-border"
+                      : "focus-ring bg-surface text-ink-2 soft-card hover:bg-surface-2"
                 }`}
               >
                 <span className="flex max-w-full items-center gap-1.5 text-sm font-bold">
@@ -225,7 +241,7 @@ export default function Cities() {
                       size={12}
                       strokeWidth={2}
                       aria-label="Ciudad archivada"
-                      className={`shrink-0 ${active ? "text-white/70" : "text-ink-faint"}`}
+                      className={`shrink-0 ${active ? "text-white/85" : "text-ink-3"}`}
                     />
                   )}
                 </span>
@@ -258,9 +274,9 @@ export default function Cities() {
             <div>
               <h2 className="font-display text-2xl leading-none">{heading}</h2>
               {(range || single?.country) && (
-                <p className="mt-1 text-sm text-white/80">
+                <p className="mt-1 text-sm text-white/85">
                   {single?.country}
-                  {single?.country && range ? " · " : ""}
+                  {single?.country && range ? ", " : ""}
                   {range}
                 </p>
               )}
@@ -270,84 +286,84 @@ export default function Cities() {
                 href={`${andiamoUrl}/stops/${single.slug}`}
                 target="_blank"
                 rel="noopener"
-                className="focus-ring-inverse ml-auto flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/40 px-3 text-meta font-semibold uppercase tracking-wide text-white/90 transition-colors hover:bg-white/10"
+                className="focus-ring-inverse ml-auto flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/25"
               >
                 Andiamo
                 <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
               </a>
             )}
           </div>
-          <div className="mt-5 flex items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-white/70">Mi gasto</p>
-              {/* Nunca "USD 0" como placeholder: hasta que el summary llegue va
-                  un skeleton sobre el gradiente (regla de system.md). */}
-              {summary ? (
+          {/* Nunca "USD 0" como placeholder: hasta que la data llegue va un
+              skeleton sobre el gradiente (regla de system.md). */}
+          {summary && (selected.length !== 1 || singlePace) ? (
+            <>
+              <p className="mt-5 text-sm text-white/85">Mi gasto</p>
+              <p className="mt-1 font-display text-5xl leading-none tracking-display font-tabular">
+                <AnimatedUsd value={summary.total_usd} />
+              </p>
+              {/* Con una ciudad, el modelo prorrateado (ritmo, dormir, vivir);
+                  si no, los agregados de la selección. */}
+              {singlePace && singlePace.nights > 0 ? (
                 <>
-                  <p className="font-display text-4xl leading-none tracking-display font-tabular">
-                    <AnimatedUsd value={summary.total_usd} />
-                  </p>
-                  <p className="mt-1.5 text-sm text-white/80">
-                    {summary.movement_count} movimiento{summary.movement_count === 1 ? "" : "s"} ·{" "}
+                  <p className="mt-3 text-sm text-white/85">
+                    {summary.movement_count} movimiento{summary.movement_count === 1 ? "" : "s"} en{" "}
                     {summary.days} noche{summary.days === 1 ? "" : "s"}
                   </p>
+                  <HeroStats
+                    items={[
+                      {
+                        label: "Por día",
+                        value: formatUsd(singlePace.per_day_usd ?? "0", "whole"),
+                        badge: <DeltaBadge pct={singlePace.delta_vs_trip_pct} />,
+                      },
+                      { label: "Dormir por noche", value: formatUsd(singlePace.lodging_per_night_usd ?? "0", "whole") },
+                      { label: "Vivir por día", value: formatUsd(singlePace.other_per_day_usd ?? "0", "whole") },
+                    ]}
+                  />
                 </>
               ) : (
-                <div aria-busy="true">
-                  <span role="status" className="sr-only">Cargando…</span>
-                  <div className="animate-skeleton mt-1 h-9 w-36 rounded-lg bg-white/20" />
-                  <div className="animate-skeleton mt-2 h-4 w-44 rounded bg-white/15" />
-                </div>
+                <HeroStats
+                  items={[
+                    { label: "Movimientos", value: String(summary.movement_count) },
+                    { label: "Noches", value: String(summary.days) },
+                    { label: "Por día", value: formatUsd(summary.avg_per_day_usd ?? "0", "whole") },
+                  ]}
+                />
               )}
+            </>
+          ) : (
+            <div aria-busy="true" className="mt-5">
+              <span role="status" className="sr-only">Cargando…</span>
+              <div className="animate-skeleton h-12 w-44 rounded-lg bg-white/20" />
+              <div className="animate-skeleton mt-6 h-16 w-full rounded-lg bg-white/15" />
             </div>
-          </div>
+          )}
       </Hero>
 
-      {/* KPIs: con una ciudad seleccionada, el modelo prorrateado (ritmo,
-          dormir/noche, vivir/día); si no, los agregados de la selección.
-          Skeleton hasta tener data real: los "0" de antes eran datos falsos. */}
-      <div className="animate-rise-in stagger-2">
-        <SkeletonReveal
-          ready={selected.length === 1 ? !!singlePace : !!summary}
-          skeleton={
-            <div className="grid grid-cols-3 gap-3">
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}
-            </div>
-          }
-        >
-          {() => singlePace && singlePace.nights > 0 ? (
-          <div className="grid grid-cols-3 gap-3">
-            <Kpi
-              icon={TrendingUp}
-              tint="brick"
-              label={singlePace.status === "current" ? "$/día · hoy" : "$/día"}
-              value={formatUsd(singlePace.per_day_usd ?? "0", "whole")}
-              badge={<DeltaBadge pct={singlePace.delta_vs_trip_pct} compact />}
-            />
-            <Kpi icon={BedDouble} tint="blue" label="Dormir /noche" value={formatUsd(singlePace.lodging_per_night_usd ?? "0", "whole")} />
-            <Kpi icon={UtensilsCrossed} tint="teal" label="Vivir /día" value={formatUsd(singlePace.other_per_day_usd ?? "0", "whole")} />
-          </div>
-          ) : (
-          <div className="grid grid-cols-3 gap-3">
-            <Kpi icon={Receipt} tint="blue" label="Movimientos" value={String(summary?.movement_count ?? 0)} />
-            <Kpi icon={BedDouble} tint="teal" label="Noches" value={String(summary?.days ?? 0)} />
-            <Kpi icon={TrendingUp} tint="amber" label="Prom./día" value={formatUsd(summary?.avg_per_day_usd ?? "0", "whole")} />
-          </div>
-          )}
-        </SkeletonReveal>
-      </div>
-
-      {/* Donut a ancho completo: desktop con detalle a la derecha; mobile
-          apila donut → detalle de categorías → movimientos. */}
       {byCat.length > 0 && (
         <div className="animate-rise-in stagger-3">
-          <CategoryDonut data={byCat} totalUsd={summary?.total_usd} sideBySide />
+          <CategoryList
+            data={byCat}
+            wide
+            // La lista filtra por una sola ciudad: con varias elegidas no hay
+            // enlace que muestre lo mismo que la fila.
+            linkFor={
+              selected.length > 1
+                ? undefined
+                : (id) => {
+                    const p = new URLSearchParams({ mine: "1", cat: String(id) });
+                    const city = single?.name ?? singlePace?.city_name;
+                    if (city) p.set("city", city);
+                    return `/movimientos?${p}`;
+                  }
+            }
+          />
         </div>
       )}
 
       {/* Detalle de movimientos */}
       <div>
-        <SectionHeader className="mb-2 px-1">Detalle de movimientos</SectionHeader>
+        <SectionHeader className="mb-1">Movimientos</SectionHeader>
         <SkeletonReveal
           ready={!loadingMovs}
           skeleton={
@@ -358,31 +374,34 @@ export default function Cities() {
         >
           {() => movements.length === 0 ? (
           <Card>
-            <EmptyState icon={Receipt} title="Sin movimientos" description="No hay gastos para esta selección." />
+            <EmptyState title="Sin movimientos" description="No hay gastos para esta selección." />
           </Card>
           ) : (
-          <div className="flex flex-col gap-4">
-            {groups.map((g) => (
-              <section key={g.date}>
-                <DayHeader as="h3" date={g.date} totalUsd={me ? dayTotalShare(g.items, me.id) : 0} />
-                <Card className="px-5">
-                  {g.items.map((m) => (
-                    <MovementRow
-                      key={m.id}
-                      mv={m}
-                      myId={me?.id}
-                      category={m.category_id != null ? catMap[m.category_id] : undefined}
-                      flag={m.stop_slug ? stopMap[m.stop_slug]?.country_flag : undefined}
-                      preferShare
-                      onOpen={setViewing}
-                      onEdit={(mv) => { setEditing(mv); setEditOpen(true); }}
-                      onDelete={(mv) => { setDeleteErr(null); setToDelete(mv); }}
-                    />
-                  ))}
-                </Card>
-              </section>
-            ))}
-          </div>
+          <>
+            <MovementDays
+              groups={groups}
+              totalOf={(g) => dayTotals.get(g.date) ?? 0}
+              myId={me?.id}
+              categories={catMap}
+              flags={flags}
+              preferShare
+              headingAs="h3"
+              onOpen={setViewing}
+              onEdit={(mv) => { setEditing(mv); setEditOpen(true); }}
+              onDelete={(mv) => { setDeleteErr(null); setToDelete(mv); }}
+            />
+            {expanded ? (
+              <ListEnd />
+            ) : (
+              <Button
+                variant="secondary"
+                className="mt-4 w-full"
+                onClick={() => setExpandedFor(selectionKey)}
+              >
+                Ver los {movements.length} movimientos
+              </Button>
+            )}
+          </>
           )}
         </SkeletonReveal>
       </div>

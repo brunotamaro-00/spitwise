@@ -1,23 +1,42 @@
-import { Coffee, Landmark, Receipt, Utensils, Wallet } from "lucide-react";
 import { useState } from "react";
 
 import BandBadge from "@/components/BandBadge";
 import DeltaBadge from "@/components/DeltaBadge";
+import CategoryIcon from "@/components/CategoryIcon";
+import MovementRow from "@/components/MovementRow";
 import Badge, { CountBadge } from "@/components/ui/Badge";
-import { PageTitle, SpitDivider, Wordmark } from "@/components/ui/Brand";
+import { PageTitle, Wordmark } from "@/components/ui/Brand";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import { Field, Input, Select } from "@/components/ui/Field";
-import Hero from "@/components/ui/Hero";
-import Kpi from "@/components/ui/Kpi";
+import Hero, { HeroStats } from "@/components/ui/Hero";
+import Llama, { ListEnd } from "@/components/ui/Llama";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Segmented from "@/components/ui/Segmented";
 import Skeleton from "@/components/ui/Skeleton";
 import Switch from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
+import { CATEGORY_META } from "@/lib/chartTheme";
+import type { Category, Movement } from "@/types";
+
+const MV: Movement = {
+  id: 1, type: "expense", amount: "45.00", currency: "GBP", amount_usd: "57.15",
+  fx_rate: "1.27", fx_source: "frankfurter", paid_by: 1, split: "shared",
+  description: "", category_id: 2, stop_slug: "londres", city_name: "Londres",
+  payment_date: null, status: "confirmed", cashback_kind: null, cashback_value: null,
+  created_at: "2026-08-06T12:00:00Z",
+};
+const ROWS: [string, Partial<Movement>][] = [
+  ["Cena", {}],
+  ["Alojamiento con un nombre largo que ocupa dos renglones enteros (2/2)", { status: "pending" }],
+  ["Entrada al museo", { status: "awaiting", split: "payer_only" }],
+  ["Taxi con tasa aproximada", { fx_source: "fallback" }],
+  ["Vista personal", { cashback_kind: "pct", cashback_value: "5" }],
+  ["Pago", { type: "settlement", city_name: null, currency: "USD" }],
+];
 
 /** Kitchen-sink dev-only (`/preview`): cada primitivo con TODOS sus estados.
  *  Es la herramienta de verificación visual del sistema — todo primitivo nuevo
@@ -29,7 +48,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     <section className="flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
         {title}
-        <SpitDivider />
       </h2>
       {children}
     </section>
@@ -75,9 +93,9 @@ export default function Preview() {
             <Badge tone="teal">teal</Badge>
             <Badge tone="amber">amber</Badge>
             <Badge tone="brick">brick</Badge>
-            <Badge tone="amber" size="sm" caps>Por confirmar</Badge>
-            <Badge tone="teal" size="sm" caps>CB 5%</Badge>
-            <Badge tone="brick" size="sm" caps>hoy</Badge>
+            <Badge tone="amber" size="sm">Por confirmar</Badge>
+            <Badge tone="teal" size="sm">CB 5%</Badge>
+            <Badge tone="brick" size="sm">Hoy</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <BandBadge position="under" edgeDeltaPct={null} />
@@ -98,32 +116,45 @@ export default function Preview() {
       <Section title="SectionHeader — variantes">
         <Card className="flex flex-col gap-4 p-5">
           <SectionHeader>Título simple</SectionHeader>
-          <SectionHeader icon={Wallet}>Con ícono brick</SectionHeader>
-          <SectionHeader icon={Landmark} iconTone="teal" hint="real vs plan · por persona">
-            Ícono teal + hint
-          </SectionHeader>
+          <SectionHeader hint="por persona">Con hint</SectionHeader>
           <SectionHeader action={<Button variant="ghost" size="sm">Ver todos</Button>}>
             Con acción
           </SectionHeader>
-          <SectionHeader quiet hint="últimos 30 días">Quiet (título de chart)</SectionHeader>
         </Card>
       </Section>
 
-      <Section title="Kpi — tints">
-        <div className="grid grid-cols-2 gap-3">
-          <Kpi icon={Wallet} tint="brick" label="Total" value="USD 9.447" />
-          <Kpi icon={Utensils} tint="blue" label="Comida" value="USD 626,74" />
-          <Kpi icon={Landmark} tint="teal" label="Actividades" value="USD 561,88" badge={<DeltaBadge pct={-12} compact />} />
-          <Kpi icon={Coffee} tint="amber" label="Cafetería" value="USD 305" />
+      <Section title="CategoryIcon y filas de movimiento">
+        <Card className="flex flex-wrap gap-2 p-5">
+          {Object.keys(CATEGORY_META).map((n) => <CategoryIcon key={n} name={n} />)}
+          <CategoryIcon />
+          <CategoryIcon settlement />
+        </Card>
+        <div className="list-surface">
+          {ROWS.map(([label, patch]) => (
+            <MovementRow key={label} mv={{ ...MV, description: label, ...patch }} myId={1} readOnly
+              preferShare={label.startsWith("Vista personal")} category={{ id: 2, name: "Comida" } as Category} />
+          ))}
         </div>
       </Section>
 
+      <Section title="Llama y fin de lista">
+        <Card className="flex items-end justify-around p-5">
+          <Llama />
+          <ListEnd />
+        </Card>
+      </Section>
+
       <Section title="Hero — normal / loading">
-        <Hero eyebrow="Mis gastos · todo el viaje">
+        <Hero eyebrow="Mis gastos en todo el viaje">
           <p className="mt-2 font-display text-6xl leading-none tracking-display font-tabular">
             USD 9.447
           </p>
-          <p className="mt-3 text-sm text-white/85">207 movimientos · USD 120 por día</p>
+          <p className="mt-3 text-sm text-white/85">207 movimientos</p>
+          <HeroStats items={[
+            { label: "Por día", value: "USD 120", badge: <DeltaBadge pct={12} /> },
+            { label: "Dormir por noche", value: "USD 48" },
+            { label: "Vivir por día", value: "USD 72" },
+          ]} />
         </Hero>
         <Hero eyebrow="Cargando" loading>
           <span />
@@ -135,6 +166,7 @@ export default function Preview() {
           <Field label="Descripción" hint="opcional">
             <Input placeholder="Cena en el mercado" />
           </Field>
+          <Field label="Con error"><Input aria-invalid defaultValue="0" /></Field>
           <Field label="Categoría">
             <Select defaultValue="comida">
               <option value="comida">Comida</option>
@@ -183,7 +215,6 @@ export default function Preview() {
         </Card>
         <Card>
           <EmptyState
-            icon={Receipt}
             title="Nada por acá"
             description="Cuando cargues un gasto lo vas a ver en esta lista."
             action={<Button size="sm">Agregar gasto</Button>}

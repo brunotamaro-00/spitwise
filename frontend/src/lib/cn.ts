@@ -15,7 +15,7 @@ const twMerge = extendTailwindMerge({
       "fvn-figure": ["font-tabular"],
       "font-family": [{ font: ["display", "sans"] }],
       "font-size": [{ text: ["fine", "meta", "note", "entry", "wordmark", "title", "splash"] }],
-      tracking: [{ tracking: ["display", "caps", "eyebrow"] }],
+      tracking: [{ tracking: ["display"] }],
     },
   },
 });

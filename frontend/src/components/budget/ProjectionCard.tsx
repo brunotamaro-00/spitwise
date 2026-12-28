@@ -48,13 +48,13 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
   return (
     <TripCostCard cost={b.cost} fixed={b.fixed}>
       <div className="mt-4 border-t border-border pt-4">
-        <p className="text-fine font-bold uppercase tracking-caps text-ink-3">
+        <p className="text-sm text-ink-2">
           El plan mide solo vivir
         </p>
 
         {plan && p.projected_living_usd && level ? (
           <>
-            <p className={`mt-1.5 text-sm font-semibold ${TEXT[level]}`}>
+            <p className={`mt-1 font-bold ${TEXT[level]}`}>
               {off == null ? (
                 "Terminan dentro del plan"
               ) : (
@@ -73,7 +73,7 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
                 value={parseMoney(p.projected_living_usd)}
                 level={level}
               />
-              <p className="mt-1.5 text-meta font-medium text-ink-3">
+              <p className="mt-1.5 text-note text-ink-3">
                 Plan de vivir del viaje <span className="font-tabular">{plan}</span>
               </p>
             </div>
@@ -89,7 +89,7 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
         {/* La cobertura va SIEMPRE debajo de la varianza: un presupuesto parcial
             comparado contra una proyección de noches completas es mentir. */}
         <p
-          className={`mt-3 text-meta font-medium ${
+          className={`mt-3 text-note ${
             cov.complete ? "text-ink-3" : "text-accent-amber-ink"
           }`}
         >

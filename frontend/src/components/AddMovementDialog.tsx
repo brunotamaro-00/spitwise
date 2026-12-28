@@ -1,19 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { errorDetail } from "@/api/client";
 import { listCategories } from "@/api/categories";
 import { createMovement, updateMovement } from "@/api/movements";
 import { listStops, listUsers } from "@/api/users";
+import CategoryIcon from "@/components/CategoryIcon";
 import Button from "@/components/ui/Button";
 import DateField from "@/components/ui/DateField";
 import { Field, Input, Label, Select } from "@/components/ui/Field";
-import Modal from "@/components/ui/Modal";
+import Modal, { SaveBar } from "@/components/ui/Modal";
 import Segmented from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
-import { categoryBg, categoryColor, categoryIcon } from "@/lib/chartTheme";
-import { capitalize, isValidAmountInput, normalizeAmountInput, sanitizeAmountInput, toInputValue, todayLocal } from "@/lib/format";
+import { categoryBg, categoryColor } from "@/lib/chartTheme";
+import { capitalize, formatShortDate, isValidAmountInput, normalizeAmountInput, sanitizeAmountInput, toInputValue, todayLocal } from "@/lib/format";
 import { invalidateLedger } from "@/lib/queryClient";
 import { stopForDate } from "@/lib/stops";
 import { useMe } from "@/lib/useMe";
@@ -28,8 +30,10 @@ const SPLITS = [
 ];
 
 /** Alta y edición de movimientos. `editing` presente => PATCH parcial.
- *  Diseñado para cargar un gasto en segundos: monto grande primero,
- *  categoría como chips con ícono, pagador/división como segmented. */
+ *  Diseñado para cargar un gasto en segundos: monto grande primero, qué fue,
+ *  categoría y quién pagó. Lo que casi siempre queda como viene (división,
+ *  ciudad, fecha, cashback) se resume en un renglón que se abre con un toque:
+ *  el valor está siempre a la vista, el control solo cuando hace falta. */
 export default function AddMovementDialog({ editing, onClose }: {
   editing?: Movement | null;
   onClose: () => void;
@@ -65,6 +69,8 @@ export default function AddMovementDialog({ editing, onClose }: {
   const [err, setErr] = useState<string | null>(null);
   // Error de validación del monto, aparte del de red: se muestra junto al campo.
   const [amountErr, setAmountErr] = useState<string | null>(null);
+  const [showMore, setShowMore] = useState(false);
+  const moreId = useId();
   const isExpense = (editing?.type ?? "expense") === "expense";
 
   // Nuevo movimiento: default de pagador = usuario logueado, cuando llega `me`.
@@ -167,15 +173,27 @@ export default function AddMovementDialog({ editing, onClose }: {
     save.mutate();
   }
 
+  const stopLabel =
+    stopSlug === GENERAL
+      ? "sin ciudad"
+      : stops.find((s) => s.slug === stopSlug)?.name
+        ?? (stopSlug ? editing?.city_name ?? stopSlug : "ciudad de hoy");
+  const hasCashback = Number(normalizeAmountInput(cashbackValue)) > 0;
+  const summary = [
+    SPLITS.find((s) => s.value === split)?.label,
+    stopLabel,
+    paymentDate ? `se paga el ${formatShortDate(paymentDate)}` : null,
+    hasCashback ? `cashback ${cashbackValue}${cashbackKind === "pct" ? "%" : ` ${currency}`}` : null,
+  ].filter(Boolean).join(", ");
+
   const title = editing ? "Editar movimiento" : "Agregar movimiento";
 
   return (
     <Modal title={title} onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-2">
+      <form onSubmit={submit} className="flex flex-col gap-4">
         {/* El monto manda: input display grande + moneda al lado. */}
-        <div className={`rounded-xl border bg-surface-2/50 p-2.5 ${amountErr ? "border-danger" : "border-border"}`}>
-          <Label>Monto</Label>
-          <div className="mt-1 flex items-center gap-3">
+        <div className={`rounded-2xl bg-surface-2 px-4 py-3 ${amountErr ? "outline-2 outline-danger" : ""}`}>
+          <div className="flex items-center gap-3">
             <input
               ref={firstRef}
               inputMode="decimal"
@@ -185,7 +203,7 @@ export default function AddMovementDialog({ editing, onClose }: {
               aria-describedby={amountErr ? "amount-error" : undefined}
               value={amount}
               onChange={(e) => { setAmount(sanitizeAmountInput(e.target.value)); setAmountErr(null); }}
-              className="w-full min-w-0 bg-transparent font-display text-3xl leading-none tracking-display text-ink outline-none font-tabular placeholder:text-ink-faint"
+              className="h-14 w-full min-w-0 bg-transparent font-display text-5xl leading-none tracking-display text-ink caret-brick outline-none font-tabular placeholder:text-ink-faint/60"
             />
             {/* wrapper de ancho fijo: el Select base trae w-full */}
             <div className="w-24 shrink-0">
@@ -193,85 +211,56 @@ export default function AddMovementDialog({ editing, onClose }: {
                 value={currency}
                 onChange={(e) => { currencyTouched.current = true; setCurrency(e.target.value); }}
                 aria-label="Moneda"
+                className="bg-surface font-semibold"
               >
                 {currencyOptions.map((c) => <option key={c}>{c}</option>)}
               </Select>
             </div>
           </div>
           {amountErr && (
-            <p id="amount-error" role="alert" className="mt-1.5 text-note font-semibold text-danger">
+            <p id="amount-error" role="alert" className="mt-1 text-note font-semibold text-danger-ink">
               {amountErr}
             </p>
           )}
         </div>
 
-        {/* Cashback opcional: un solo campo con la unidad togglable (% ↔ moneda)
-            para no ocupar más espacio. Vacío = sin cashback. */}
-        {isExpense && (
-          <Field label="Cashback" hint="Opcional · tocá la unidad para monto fijo">
-            <div className="flex items-center gap-2">
-              <Input
-                inputMode="decimal"
-                placeholder="0"
-                aria-label="Cashback"
-                value={cashbackValue}
-                onChange={(e) => setCashbackValue(sanitizeAmountInput(e.target.value))}
-              />
-              <button
-                type="button"
-                onClick={() => setCashbackKind((k) => (k === "pct" ? "amount" : "pct"))}
-                aria-label={`Unidad del cashback: ${cashbackKind === "pct" ? "porcentaje" : currency}`}
-                className="flex min-h-[44px] w-16 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-2 text-base font-semibold text-ink transition-colors hover:bg-surface focus-ring"
-              >
-                {cashbackKind === "pct" ? "%" : currency}
-              </button>
-            </div>
-          </Field>
-        )}
+        <Input
+          aria-label="Descripción"
+          placeholder="¿Qué fue? Cena, taxi, museo…"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
 
-        <Field label="Descripción">
-          <Input placeholder="cena, taxi, museo…"
-                 value={description} onChange={(e) => setDescription(e.target.value)} />
-        </Field>
-
-        {/* Categoría: chips con ícono, un toque; tocar de nuevo deselecciona.
-            Los saldos no llevan categoría. */}
+        {/* Un toque elige, otro deselecciona: son toggles (aria-pressed), no
+            radios, y el grupo necesita nombre. Los saldos no llevan categoría. */}
         {isExpense && (
-        <div className="flex flex-col gap-1">
-          <Label id="cat-label">Categoría</Label>
-          {/* `group` + aria-labelledby: los chips se apagan tocándolos de nuevo,
-              así que son toggles (aria-pressed), no radios — pero el grupo
-              necesita nombre para que se entienda qué se está eligiendo. */}
-          <div role="group" aria-labelledby="cat-label" className="flex flex-wrap gap-1">
+          <div role="group" aria-label="Categoría" className="-mx-2 grid grid-cols-4 gap-y-1 max-[22.4rem]:grid-cols-3">
             {categories.map((c) => {
               const active = categoryId === String(c.id);
-              const Icon = categoryIcon(c.name);
               return (
                 <motion.button
                   key={c.id}
                   type="button"
                   onClick={() => setCategoryId(active ? "" : String(c.id))}
                   aria-pressed={active}
-                  whileTap={{ scale: 0.94 }}
-                  className={`flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-note font-semibold transition-colors focus-ring ${
-                    active ? "" : "border-border bg-surface text-ink-2 hover:bg-surface-2"
+                  whileTap={{ scale: 0.95 }}
+                  className={`flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2 text-meta transition-colors focus-ring-inset ${
+                    active ? "font-bold" : "font-medium text-ink-2 hover:bg-surface-2"
                   }`}
                   style={active ? {
                     background: categoryBg(c.name),
-                    color: categoryColor(c.name),
-                    borderColor: categoryColor(c.name),
+                    boxShadow: `inset 0 0 0 2px ${categoryColor(c.name)}`,
                   } : undefined}
                 >
-                  <Icon size={13} strokeWidth={2} aria-hidden="true" />
-                  {c.name}
+                  <CategoryIcon name={c.name} size={44} />
+                  <span className="max-w-full truncate">{c.name}</span>
                 </motion.button>
               );
             })}
           </div>
-        </div>
         )}
 
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1.5">
           <Label id="payer-label">{isExpense ? "Pagó" : "Pagó (transferencia)"}</Label>
           <Segmented
             labelledBy="payer-label"
@@ -281,57 +270,95 @@ export default function AddMovementDialog({ editing, onClose }: {
           />
         </div>
 
-        {/* División y ciudad no aplican a saldos (siempre sin ciudad). */}
+        {/* División, ciudad, fecha y cashback no aplican a saldos. */}
         {isExpense && (
-          <div className="flex flex-col gap-1">
-            <Label id="split-label">División</Label>
-            <Segmented
-              labelledBy="split-label"
-              options={SPLITS}
-              value={split}
-              onChange={(v) => setSplit(v as MovementSplit)}
-            />
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowMore((v) => !v)}
+              aria-expanded={showMore}
+              aria-controls={moreId}
+              className="flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-xl bg-surface-2 px-4 py-2 text-left transition-colors hover:bg-border focus-ring"
+            >
+              <span className="min-w-0 flex-1 text-entry font-medium text-ink">{summary}</span>
+              <ChevronDown
+                size={18}
+                strokeWidth={2}
+                className={`shrink-0 text-ink-3 transition-transform motion-reduce:transition-none ${showMore ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            <div id={moreId} className="fold -mx-1" data-open={showMore} inert={!showMore}>
+              <div>
+                <div className="flex flex-col gap-4 px-1 pb-1 pt-4">
+              <div className="flex flex-col gap-1.5">
+                <Label id="split-label">División</Label>
+                <Segmented
+                  labelledBy="split-label"
+                  options={SPLITS}
+                  value={split}
+                  onChange={(v) => setSplit(v as MovementSplit)}
+                />
+              </div>
+              <Field label="Ciudad">
+                <Select value={stopSlug} onChange={(e) => setStopSlug(e.target.value)}>
+                  <option value="">Automática (parada de hoy)</option>
+                  <option value={GENERAL}>General (sin ciudad)</option>
+                  {/* /stops no devuelve las archivadas: sin esta opción el <select>
+                      de un gasto viejo quedaba en blanco (selectedIndex -1) y el
+                      usuario, al tocarlo, le reasignaba la ciudad sin querer. */}
+                  {editing?.stop_slug && !stops.some((s) => s.slug === editing.stop_slug) && (
+                    <option value={editing.stop_slug}>
+                      {editing.city_name ?? editing.stop_slug} (archivada)
+                    </option>
+                  )}
+                  {stops.map((s) => (
+                    <option key={s.slug} value={s.slug}>{s.name}</option>
+                  ))}
+                </Select>
+              </Field>
+                  {/* Vacía = hoy. Futura => queda pendiente con TC provisorio (se
+                      ajusta solo al llegar el día); pasada => TC histórico. */}
+              <Field label="Fecha de pago" hint="Si es futura, queda pendiente">
+                <DateField
+                  value={paymentDate}
+                  placeholder="Hoy"
+                  aria-label="Fecha de pago"
+                  onChange={setPaymentDate}
+                />
+              </Field>
+                  {/* Un solo campo con la unidad togglable (% ↔ moneda). */}
+              <Field label="Cashback" hint="Tocá la unidad para monto fijo">
+                <div className="flex items-center gap-2">
+                  <Input
+                    inputMode="decimal"
+                    placeholder="0"
+                    aria-label="Cashback"
+                    value={cashbackValue}
+                    onChange={(e) => setCashbackValue(sanitizeAmountInput(e.target.value))}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCashbackKind((k) => (k === "pct" ? "amount" : "pct"))}
+                    aria-label={`Unidad del cashback: ${cashbackKind === "pct" ? "porcentaje" : currency}`}
+                    className="flex min-h-[50px] w-16 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-surface-2 text-base font-semibold text-ink transition-colors hover:bg-border focus-ring"
+                  >
+                    {cashbackKind === "pct" ? "%" : currency}
+                  </button>
+                </div>
+              </Field>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
-        {isExpense && (
-          <Field label="Ciudad">
-            <Select value={stopSlug} onChange={(e) => setStopSlug(e.target.value)}>
-              <option value="">Automática (parada de hoy)</option>
-              <option value={GENERAL}>General (sin ciudad)</option>
-              {/* /stops no devuelve las archivadas: sin esta opción el <select>
-                  de un gasto viejo quedaba en blanco (selectedIndex -1) y el
-                  usuario, al tocarlo, le reasignaba la ciudad sin querer. */}
-              {editing?.stop_slug && !stops.some((s) => s.slug === editing.stop_slug) && (
-                <option value={editing.stop_slug}>
-                  {editing.city_name ?? editing.stop_slug} (archivada)
-                </option>
-              )}
-              {stops.map((s) => (
-                <option key={s.slug} value={s.slug}>{s.name}</option>
-              ))}
-            </Select>
-          </Field>
-        )}
-
-        {/* Fecha de pago opcional: vacía = hoy. Futura => queda pendiente con
-            TC provisorio (se ajusta solo al llegar el día); pasada => TC
-            histórico de esa fecha. */}
-        {isExpense && (
-          <Field label="Fecha de pago" hint="Vacía = hoy · futura queda pendiente">
-            <DateField
-              value={paymentDate}
-              placeholder="Hoy"
-              aria-label="Fecha de pago"
-              onChange={setPaymentDate}
-            />
-          </Field>
-        )}
-
-        {err && <p role="alert" className="text-sm font-semibold text-danger">{err}</p>}
-        <Button type="submit" loading={save.isPending} loadingLabel="Guardando…" className="mt-1">
-          Guardar
-        </Button>
+        <SaveBar>
+          {err && <p role="alert" className="mb-2 text-sm font-semibold text-danger-ink">{err}</p>}
+          <Button type="submit" loading={save.isPending} loadingLabel="Guardando…" className="w-full">
+            Guardar
+          </Button>
+        </SaveBar>
       </form>
     </Modal>
   );

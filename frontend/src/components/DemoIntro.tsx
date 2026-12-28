@@ -45,11 +45,11 @@ export default function DemoIntro() {
   if (!config?.demo || dismissed) return null;
 
   return (
-    <Modal title="Spitwise · demo pública" onClose={dismiss}>
+    <Modal title="Demo pública de Spitwise" onClose={dismiss}>
       <div className="space-y-3">
         <p className="text-sm leading-relaxed text-ink-2">
-          Ledger de gastos de viaje en pareja que construí y uso en producción. FastAPI ·
-          SQLAlchemy 2 async · PostgreSQL · React 19 · TanStack Query.
+          Ledger de gastos de viaje en pareja que construí y uso en producción. FastAPI,
+          SQLAlchemy 2 async, PostgreSQL, React 19 y TanStack Query.
         </p>
         <p className="text-sm leading-relaxed text-ink-2">
           <strong className="text-ink">Todos los datos que ves son inventados</strong> y se

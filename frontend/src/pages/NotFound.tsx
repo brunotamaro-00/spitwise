@@ -1,7 +1,7 @@
-import { ArrowRight, Compass } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { PageTitle } from "@/components/ui/Brand";
+import PageHeader from "@/components/PageHeader";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 
@@ -9,12 +9,9 @@ import EmptyState from "@/components/ui/EmptyState";
 export default function NotFound() {
   return (
     <div className="flex flex-col gap-5">
-      <div className="animate-rise-in">
-        <PageTitle>Página no encontrada</PageTitle>
-      </div>
+      <PageHeader title="Página no encontrada" />
       <Card className="animate-rise-in stagger-1">
         <EmptyState
-          icon={Compass}
           title="Esta página no existe"
           description="La dirección no coincide con ninguna sección de la app."
         />

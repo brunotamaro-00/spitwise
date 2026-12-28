@@ -38,18 +38,18 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
       <div className="p-5">
         <div className="flex items-center gap-3">
           <span
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[32%] ${
               ahead ? "bg-accent-teal-bg text-accent-teal" : "bg-heat-over-bg text-heat-over-ink"
             }`}
           >
             <PiggyBank size={18} strokeWidth={2} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-meta font-semibold uppercase tracking-caps text-ink-3">
+            <p className="text-sm font-medium text-ink-2">
               {ahead ? "Ahorrado en lo que va del viaje" : "Gastado de más hasta hoy"}
             </p>
             <p
-              className={`font-display text-3xl leading-none tracking-display font-tabular ${
+              className={`mt-1 font-display text-3xl leading-none tracking-display font-tabular ${
                 ahead ? "text-accent-teal-ink" : "text-heat-over-ink"
               }`}
             >
@@ -59,7 +59,7 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
           </div>
         </div>
 
-        <p className="mt-3 text-sm font-medium text-ink-2">
+        <p className="mt-3 text-sm text-ink-2">
           {ahead
             ? "Gastaron menos de lo que tenían planeado hasta hoy."
             : "Gastaron más de lo que tenían planeado hasta hoy."}
@@ -82,7 +82,7 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
           números para decir una cosa. En cuerpo de texto tampoco compite con el
           hero — el único permiso grande de la página sigue siendo aquel. */}
       {needed && read.remainingNights > 0 && (
-        <p className="border-t border-border bg-surface-2/60 px-5 py-3.5 text-sm font-medium text-ink-2">
+        <p className="mx-5 border-t border-border py-4 text-sm text-ink-2">
           {ahead ? "Pueden gastar " : "Tienen que ir a "}
           <span className="font-tabular font-bold text-ink">
             {formatUsd(needed, "whole")}

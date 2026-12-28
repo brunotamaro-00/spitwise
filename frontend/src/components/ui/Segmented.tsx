@@ -4,8 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
  *  pill blanco se desliza entre opciones (patrón tabs-sliding). JS mide
  *  offsetLeft/offsetWidth del botón activo y los escribe inline; el CSS
  *  (.seg-pill) tweenea. En primer paint y resize se posiciona sin animar
- *  (snap). El borde va como ring-inset para que offsetLeft (border-box) y
- *  el pill (left:0 padding-box) compartan origen.
+ *  (snap). Sin borde: offsetLeft y el pill (left:0) comparten origen.
  *
  *  A11y: es opción ÚNICA, así que va como `radiogroup`/`radio` y no con
  *  `aria-pressed` (que describe toggles independientes: un lector anunciaba
@@ -41,12 +40,16 @@ export default function Segmented({ options, value, onChange, labelledBy }: {
     }
   }
 
-  // Snap al montar; anima en cambios de `value` posteriores (click o externo).
+  // Snap la primera vez que hay un botón activo que medir; después, anima. Las
+  // opciones pueden llegar más tarde que el valor (la lista de usuarios): sin
+  // mirar también eso, el pill se quedaba sin ancho y no se veía.
+  const ready = options.some((o) => o.value === value);
   useLayoutEffect(() => {
+    if (!ready) return;
     place(mounted.current);
     mounted.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, [value, ready, options.length]);
 
   // Reposicionar sin animar en resize (usa el `value` vigente vía ref indirecto).
   const placeRef = useRef(place);
@@ -72,13 +75,12 @@ export default function Segmented({ options, value, onChange, labelledBy }: {
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
-      className="relative flex rounded-lg bg-surface-2 p-0.5 ring-1 ring-inset ring-border"
+      className="relative flex rounded-full bg-surface-2 p-1"
     >
-      {/* rounded-md deliberado: radio concéntrico (contenedor lg 8px − inset 2px = 6px). */}
       <span
         ref={pillRef}
         aria-hidden="true"
-        className="seg-pill pointer-events-none absolute bottom-0.5 left-0 top-0.5 w-0 rounded-md bg-surface soft-card"
+        className="seg-pill pointer-events-none absolute bottom-1 left-0 top-1 w-0 rounded-full bg-surface soft-card"
       />
       {options.map((o, i) => {
         const active = value === o.value;
@@ -93,7 +95,7 @@ export default function Segmented({ options, value, onChange, labelledBy }: {
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`relative z-10 min-h-[36px] flex-1 cursor-pointer rounded-md px-2 text-note font-semibold transition-colors focus-ring ${
+            className={`relative z-10 min-h-[44px] flex-1 cursor-pointer rounded-full px-2 text-sm font-semibold transition-colors focus-ring ${
               active ? "text-ink" : "text-ink-3 hover:text-ink"
             }`}
           >

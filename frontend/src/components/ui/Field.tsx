@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
  *  sin decir nunca de qué grupo se trata. */
 export function Label({ className, children, ...rest }: React.HTMLAttributes<HTMLSpanElement>) {
   return (
-    <span className={cn("text-xs font-medium text-ink-3", className)} {...rest}>
+    <span className={cn("text-sm font-medium text-ink-2", className)} {...rest}>
       {children}
     </span>
   );
@@ -20,7 +20,7 @@ export function Label({ className, children, ...rest }: React.HTMLAttributes<HTM
 // automático al enfocar el control. min-w-0 evita que los type="date" nativos
 // (ancho intrínseco) desborden su columna en un grid.
 const control =
-  "focus-ring min-h-[44px] w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-base font-medium text-ink placeholder:text-ink-faint focus:border-brick";
+  "focus-ring min-h-[50px] w-full min-w-0 rounded-xl bg-surface-2 px-4 text-base font-medium text-ink placeholder:text-ink-3 aria-invalid:outline-2 aria-invalid:outline-danger";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {
@@ -49,7 +49,7 @@ export function Field({ label, hint, children }: {
     <label className="flex flex-col gap-1.5">
       <span className="flex items-baseline justify-between gap-2">
         <Label>{label}</Label>
-        {hint && <span className="text-meta text-ink-faint">{hint}</span>}
+        {hint && <span className="text-right text-meta text-ink-3">{hint}</span>}
       </span>
       {children}
     </label>

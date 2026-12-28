@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Target } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
 
 import { getBudget } from "@/api/budget";
 import CityRow from "@/components/budget/CityRow";
@@ -10,7 +10,7 @@ import PlanHero from "@/components/budget/PlanHero";
 import ProjectionCard from "@/components/budget/ProjectionCard";
 import BudgetCategoryMix from "@/components/BudgetCategoryMix";
 import BudgetTargetDialog from "@/components/BudgetTargetDialog";
-import { PageTitle } from "@/components/ui/Brand";
+import PageHeader from "@/components/PageHeader";
 import Card from "@/components/ui/Card";
 import ErrorState from "@/components/ui/ErrorState";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -29,7 +29,7 @@ export default function Budget() {
   if (budget.isError) {
     return (
       <div className="flex flex-col gap-5">
-        <PageTitle>Presupuesto</PageTitle>
+        <PageHeader title="Presupuesto" />
         <ErrorState onRetry={() => void budget.refetch()} />
       </div>
     );
@@ -37,9 +37,7 @@ export default function Budget() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="animate-rise-in">
-        <PageTitle>Presupuesto</PageTitle>
-      </div>
+      <PageHeader title="Presupuesto" />
 
       <SkeletonReveal
         ready={!!budget.data}
@@ -68,11 +66,14 @@ function BudgetBody({
   b: BudgetAnalysis;
   onEdit: (c: CityBudget) => void;
 }) {
-  // Orden del itinerario, con las archivadas al final (ya viene así del backend).
-  const cities = b.cities;
-  // Primera parada por venir: corta la lista en dos. Sin el corte, ~25 filas
-  // idénticas entierran las que tienen veredicto, que son las que importan.
-  const firstFuture = cities.findIndex((c) => c.status === "future");
+  // Las paradas por venir no tienen veredicto todavía: van plegadas, para que no
+  // entierren a las que sí. Antes de arrancar son todas, y ahí van a la vista.
+  const lived = b.cities.filter((c) => c.status !== "future");
+  const upcoming = b.cities.filter((c) => c.status === "future");
+  const unplanned = upcoming.filter((c) => c.target_min_usd == null).length;
+  const [showUpcoming, setShowUpcoming] = useState(false);
+  const upcomingId = useId();
+  const row = (c: CityBudget) => <CityRow key={c.stop_slug} c={c} onEdit={() => onEdit(c)} />;
 
   return (
     <div className="flex flex-col gap-5">
@@ -89,20 +90,43 @@ function BudgetBody({
       </div>
 
       <div className="animate-rise-in stagger-3">
-        <Card className="px-5 py-1">
-          <SectionHeader className="py-3" icon={Target} hint="real vs plan · por persona">
-            Por ciudad
-          </SectionHeader>
-          {cities.map((c, i) => (
-            <div key={c.stop_slug}>
-              {i === firstFuture && i > 0 && (
-                <p className="border-b border-border bg-surface-2/50 -mx-5 px-5 py-1.5 text-fine font-bold uppercase tracking-caps text-ink-3">
-                  Por venir
-                </p>
+        <Card className="overflow-hidden pb-1 pt-5">
+          <SectionHeader className="mb-1 px-5" hint="por persona">Por ciudad</SectionHeader>
+          {lived.length === 0 ? (
+            upcoming.map(row)
+          ) : (
+            <>
+              {lived.map(row)}
+              {upcoming.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowUpcoming((v) => !v)}
+                    aria-expanded={showUpcoming}
+                    aria-controls={upcomingId}
+                    className="list-row [--from:1.25rem] flex min-h-14 w-full cursor-pointer items-center gap-2 px-5 text-left transition-colors hover:bg-surface-2/60 focus-ring-inset"
+                  >
+                    <span className="flex-1 font-semibold text-ink">
+                      Por venir
+                      <span className="ml-2 text-note font-medium text-ink-3">
+                        {upcoming.length} {upcoming.length === 1 ? "ciudad" : "ciudades"}
+                        {unplanned > 0 && `, ${unplanned} sin plan`}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      strokeWidth={2}
+                      className={`shrink-0 text-ink-3 transition-transform motion-reduce:transition-none ${showUpcoming ? "rotate-180" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <div id={upcomingId} className="fold" data-open={showUpcoming} inert={!showUpcoming}>
+                    <div>{upcoming.map(row)}</div>
+                  </div>
+                </>
               )}
-              <CityRow c={c} onEdit={() => onEdit(c)} />
-            </div>
-          ))}
+            </>
+          )}
         </Card>
       </div>
 

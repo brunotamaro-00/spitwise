@@ -23,8 +23,11 @@ export const DURATION = {
 export const EASE_SMOOTH_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /** Springs de SUPERFICIE (no gestuales): presets nombrados para que toast,
- *  pills y layout-ids compartan física. Los springs de gesto (drag del Modal,
- *  whileTap/whileHover del FAB) siguen inline en su componente — son física de
+ *  pills, hojas y layout-ids compartan física. Los springs de gesto
+ *  (whileTap/whileHover del FAB) siguen inline en su componente — son física de
  *  interacción, no transición de superficie, y no pertenecen a esta escala. */
 export const SPRING_POP = { type: "spring", stiffness: 500, damping: 32 } as const; // entrada de toast/badge
-export const SPRING_SLIDE = { type: "spring", stiffness: 480, damping: 36 } as const; // pill de nav, layoutId
+// Sin rebote (`bounce: 0`): si se los interrumpe, siguen desde donde estaban.
+export const SPRING_SLIDE = { type: "spring", bounce: 0, visualDuration: 0.25 } as const; // pill de nav, layoutId
+export const SHEET_OPEN = { type: "spring", bounce: 0, visualDuration: 0.32 } as const;
+export const SHEET_CLOSE = { type: "spring", bounce: 0, visualDuration: 0.22 } as const; // cerrar es más rápido que abrir

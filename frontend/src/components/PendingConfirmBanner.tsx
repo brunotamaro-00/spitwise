@@ -24,12 +24,12 @@ export default function PendingConfirmBanner({ items }: { items: Movement[] }) {
       ? items.length === 1 ? "Un gasto llegó a su fecha" : `${items.length} gastos llegaron a su fecha`
       : items.length === 1 ? "Un gasto está por vencer" : `${items.length} gastos por confirmar`;
   return (
-    <div className="animate-fade-in mb-3 rounded-xl border border-accent-amber/30 bg-accent-amber-bg/60 p-3">
-      <div className="mb-2 flex items-center gap-2 px-1">
-        <BellRing size={16} strokeWidth={2.25} className="text-accent-amber-ink" aria-hidden="true" />
+    <div className="animate-fade-in mb-3 rounded-2xl bg-accent-amber-bg p-2">
+      <div className="flex items-center gap-2 px-2 pb-2.5 pt-1.5">
+        <BellRing size={16} strokeWidth={2.25} className="shrink-0 text-accent-amber-ink" aria-hidden="true" />
         <p className="text-sm font-semibold text-ink">
           {title}
-          <span className="ml-1 font-normal text-ink-3"> · confirmá quién pagó</span>
+          <span className="block text-note font-normal text-ink-2">Confirmá quién pagó</span>
         </p>
       </div>
       <div className="flex flex-col gap-2">
@@ -59,21 +59,21 @@ function PendingRow({ mv }: { mv: Movement }) {
   const payerName = capitalize(users.find((u) => u.id === paidBy)?.username ?? "");
 
   return (
-    <div className="rounded-lg border border-border bg-surface p-3">
+    <div className="rounded-xl bg-surface p-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="min-w-0 truncate text-sm font-semibold text-ink">
+        <p className="min-w-0 font-semibold leading-snug text-ink">
           {mv.description || "Gasto"}
         </p>
-        <span className="font-tabular shrink-0 text-sm font-semibold text-ink">
+        <span className="font-tabular shrink-0 font-bold text-ink">
           {formatUsd(mv.amount_usd)}
         </span>
       </div>
       {mv.payment_date && (
-        <p className="mt-0.5 text-xs text-ink-3">
-          {mv.city_name ? `${mv.city_name} · ` : ""}fecha de pago {formatShortDate(mv.payment_date)}
+        <p className="mt-0.5 text-note text-ink-3">
+          {mv.city_name ? `${mv.city_name}, se` : "Se"} paga el {formatShortDate(mv.payment_date)}
           {/* Confirmar antes de que venza deja el gasto con el TC provisorio: al
               no llegar nunca a `awaiting`, la liquidación no recalcula el real. */}
-          {mv.status === "pending" && " · todavía no venció, se confirma con el TC provisorio"}
+          {mv.status === "pending" && ". Todavía no venció: se confirma con el TC provisorio."}
         </p>
       )}
       <div className="mt-2.5 flex items-center gap-2">
@@ -83,7 +83,7 @@ function PendingRow({ mv }: { mv: Movement }) {
         <div
           role="radiogroup"
           aria-label={`Quién pagó ${mv.description || "este gasto"}`}
-          className="flex flex-1 overflow-hidden rounded-lg border border-border"
+          className="flex min-w-0 flex-1 rounded-full bg-surface-2 p-0.5"
         >
           {users.map((u, i) => {
             const active = u.id === paidBy;
@@ -106,8 +106,8 @@ function PendingRow({ mv }: { mv: Movement }) {
                   radioRefs.current.get(next.id)?.focus();
                 }}
                 onClick={() => setPaidBy(u.id)}
-                className={`focus-ring-inset flex-1 cursor-pointer px-2 py-2 text-sm font-semibold transition-colors ${
-                  active ? "bg-brick-bg text-brick-ink" : "bg-surface text-ink-3 hover:bg-surface-2"
+                className={`focus-ring-inset min-h-10 min-w-0 flex-1 cursor-pointer rounded-full px-2 text-sm font-semibold transition-colors ${
+                  active ? "bg-surface text-ink soft-card" : "text-ink-3 hover:text-ink"
                 }`}
               >
                 {capitalize(u.username)}

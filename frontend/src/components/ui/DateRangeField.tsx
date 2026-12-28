@@ -109,15 +109,13 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
           type="button"
           onClick={toggle}
           aria-expanded={open}
-          className={`flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border bg-surface px-3 text-left text-base font-medium transition-colors focus-ring ${
-            open ? "border-brick" : "border-border"
-          }`}
+          className="flex min-h-[50px] w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl bg-surface-2 px-4 text-left text-base font-medium focus-ring"
         >
-          <CalendarRange size={15} strokeWidth={2} className="shrink-0 text-ink-faint" aria-hidden="true" />
+          <CalendarRange size={15} strokeWidth={2} className="shrink-0 text-ink-3" aria-hidden="true" />
           {label ? (
             <span className="truncate font-tabular text-ink">{label}</span>
           ) : (
-            <span className="truncate text-ink-faint">{placeholder}</span>
+            <span className="truncate text-ink-3">{placeholder}</span>
           )}
         </button>
         {from && (
@@ -147,7 +145,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
           {/* Popover hacia ARRIBA del trigger: absoluto (no ocupa flujo, no
               agrega scroll al sheet) y por encima del contenido.
               Escape (manejado en el wrapper) cierra y devuelve el foco. */}
-          <div className="animate-rise-in absolute bottom-full left-0 right-0 z-20 mb-2 rounded-xl border border-border bg-surface p-3 soft-pop">
+          <div className="animate-rise-in absolute bottom-full left-0 right-0 z-20 mb-2 rounded-2xl bg-surface p-3 soft-float">
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -170,7 +168,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
             </button>
           </div>
 
-          <div className="mt-2 grid grid-cols-7 text-center text-meta font-semibold text-ink-faint">
+          <div className="mt-2 grid grid-cols-7 text-center text-meta font-semibold text-ink-3">
             {WEEKDAYS.map((w) => <span key={w}>{w}</span>)}
           </div>
 
@@ -196,7 +194,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
                   onClick={() => pick(day)}
                   aria-label={`${i + 1} de ${MONTHS[view.m].toLowerCase()} de ${view.y}`}
                   aria-pressed={isStart || isEnd || inRange}
-                  className={`flex h-10 cursor-pointer items-center justify-center text-sm font-tabular transition-colors focus-ring-inset ${cls}`}
+                  className={`flex h-11 cursor-pointer items-center justify-center text-sm font-tabular transition-colors focus-ring-inset ${cls}`}
                 >
                   {i + 1}
                 </button>

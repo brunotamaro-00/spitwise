@@ -113,7 +113,8 @@ export default function BudgetTargetDialog({ city, onClose }: {
             <span className="font-tabular font-semibold text-ink-2">
               USD {Math.round(center)}
             </span>
-            /día — el centro del rango, contra el que se miden el colchón y la proyección.
+            {" "}
+            por día: el centro del rango, contra el que se miden el colchón y la proyección.
           </p>
         )}
 

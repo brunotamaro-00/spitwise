@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Receipt, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -13,18 +13,18 @@ import MovementFiltersSheet, {
   NO_CITY,
   NO_CITY_LABEL,
 } from "@/components/MovementFiltersSheet";
-import DayHeader from "@/components/DayHeader";
-import MovementRow from "@/components/MovementRow";
+import MovementDays from "@/components/MovementDays";
 import MovementSheet from "@/components/MovementSheet";
+import PageHeader from "@/components/PageHeader";
 import PendingConfirmBanner from "@/components/PendingConfirmBanner";
 import { CountBadge } from "@/components/ui/Badge";
-import { PageTitle } from "@/components/ui/Brand";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/Field";
+import { ListEnd } from "@/components/ui/Llama";
 import Skeleton from "@/components/ui/Skeleton";
 import SkeletonReveal from "@/components/ui/SkeletonReveal";
 import { useToast } from "@/components/ui/Toast";
@@ -38,20 +38,20 @@ import type { Category, Movement } from "@/types";
 
 const EMPTY = { onlyMine: false, city: "", categoryId: "", from: "", to: "", q: "" };
 
-/** Pill removible de un filtro activo. */
+/** Pill de un filtro activo: tocarla lo saca. */
 function FilterPill({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="animate-fade-in inline-flex items-center gap-0.5 rounded-full border border-brick-border bg-brick-bg py-1 pl-2.5 pr-1 text-xs font-semibold text-brick-ink">
-      {label}
-      <button
-        type="button"
-        aria-label={`Quitar filtro ${label}`}
-        onClick={onRemove}
-        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-brick/15 focus-ring"
-      >
-        <X size={12} strokeWidth={2.25} aria-hidden="true" />
-      </button>
-    </span>
+    <button
+      type="button"
+      aria-label={`Quitar filtro ${label}`}
+      onClick={onRemove}
+      className="group animate-fade-in flex min-h-11 cursor-pointer items-center rounded-full focus-ring"
+    >
+      <span className="flex items-center gap-1.5 rounded-full bg-brick-bg px-3 py-1.5 text-sm font-semibold text-brick-ink transition-colors group-hover:bg-brick-border">
+        {label}
+        <X size={14} strokeWidth={2.25} aria-hidden="true" />
+      </span>
+    </button>
   );
 }
 
@@ -187,25 +187,27 @@ export default function Movements() {
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <PageTitle>Movimientos</PageTitle>
-        <button
-          onClick={() => setShowFilters(true)}
-          aria-label="Filtros"
-          aria-haspopup="dialog"
-          className="relative flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
-        >
-          <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
-          {activeCount > 0 && (
-            <CountBadge
-              count={activeCount}
-              tone="brick"
-              size="sm"
-              className="absolute -right-1.5 -top-1.5"
-              aria-label={`${activeCount} filtros activos`}
-            />
-          )}
-        </button>
+      <div className="mb-3">
+        <PageHeader title="Movimientos">
+          <button
+            type="button"
+            onClick={() => setShowFilters(true)}
+            aria-label="Filtros"
+            aria-haspopup="dialog"
+            className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
+          >
+            <SlidersHorizontal size={20} strokeWidth={2} aria-hidden="true" />
+            {activeCount > 0 && (
+              <CountBadge
+                count={activeCount}
+                tone="brick"
+                size="sm"
+                className="absolute right-0 top-0"
+                aria-label={`${activeCount} filtros activos`}
+              />
+            )}
+          </button>
+        </PageHeader>
       </div>
 
       {isError && (
@@ -222,21 +224,21 @@ export default function Movements() {
           size={16}
           strokeWidth={2}
           aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint"
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-3"
         />
         <Input
           placeholder="Buscar descripción o ciudad…"
           aria-label="Buscar movimientos"
           value={f.q}
           onChange={(e) => setF({ ...f, q: e.target.value })}
-          className="pl-10 pr-11"
+          className="rounded-full bg-surface pl-11 pr-11"
         />
         {f.q && (
           <button
             type="button"
             aria-label="Limpiar búsqueda"
             onClick={() => setF({ ...f, q: "" })}
-            className="animate-fade-in absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:text-ink focus-ring"
+            className="animate-fade-in absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:text-ink focus-ring"
           >
             <X size={16} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -245,7 +247,7 @@ export default function Movements() {
 
       {/* Pills de filtros activos (la búsqueda tiene su propia X). */}
       {(f.onlyMine || f.city || f.categoryId || f.from || f.to) && (
-        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        <div className="mb-2 flex flex-wrap items-center gap-x-1.5">
           {f.onlyMine && (
             <FilterPill label="Solo míos" onRemove={() => setF({ ...f, onlyMine: false })} />
           )}
@@ -277,7 +279,7 @@ export default function Movements() {
           )}
           <button
             onClick={() => setF(EMPTY)}
-            className="cursor-pointer rounded px-1 text-xs font-medium text-ink-3 transition-colors hover:text-ink focus-ring"
+            className="min-h-11 cursor-pointer rounded-full px-2 text-sm font-semibold text-ink-3 transition-colors hover:text-ink focus-ring"
           >
             Limpiar todo
           </button>
@@ -287,24 +289,29 @@ export default function Movements() {
       {/* aria-live: al tipear en la búsqueda o tocar un filtro, esta barra es lo
           único que dice cuántos quedaron. Sin live region el cambio era mudo. */}
       {!isLoading && data.length > 0 && (
-        <div
-          aria-live="polite"
-          className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl border border-border bg-surface-2 px-4 py-2.5"
-        >
-          <span className="text-xs text-ink-3">
-            {filtered.length} de {data.length} · visible{" "}
-            <span className="font-tabular text-sm font-semibold text-ink">{formatUsd(String(totals.visible))}</span>
-          </span>
-          <span className="text-xs text-ink-3">
-            tu parte{" "}
-            <span className="font-tabular text-sm font-semibold text-brick">{formatUsd(String(totals.mine))}</span>
-          </span>
+        <div aria-live="polite" className="mb-2 px-1">
+          <div className="flex items-end justify-between gap-4">
+            <p className="text-note text-ink-3">
+              {filtered.length === data.length
+                ? `${data.length} movimientos`
+                : `${filtered.length} de ${data.length} movimientos`}
+              <span className="block font-tabular text-lg font-bold leading-tight text-ink">
+                {formatUsd(String(totals.visible))}
+              </span>
+            </p>
+            <p className="text-right text-note text-ink-3">
+              Tu parte
+              <span className="block font-tabular text-lg font-bold leading-tight text-brick-ink">
+                {formatUsd(String(totals.mine))}
+              </span>
+            </p>
+          </div>
           {totals.unsettledCount > 0 && (
-            <span className="w-full text-meta text-ink-3">
-              incluye {totals.unsettledCount}{" "}
-              {totals.unsettledCount === 1 ? "gasto todavía no confirmado" : "gastos todavía no confirmados"} ·{" "}
+            <p className="mt-1 text-note text-ink-3">
+              Incluye {totals.unsettledCount}{" "}
+              {totals.unsettledCount === 1 ? "gasto por confirmar" : "gastos por confirmar"}:{" "}
               <span className="font-tabular font-semibold">{formatUsd(String(totals.unsettled))}</span>
-            </span>
+            </p>
           )}
         </div>
       )}
@@ -319,12 +326,12 @@ export default function Movements() {
       >
         {() => data.length === 0 ? (
         <Card>
-          <EmptyState icon={Receipt} title="Sin movimientos todavía"
+          <EmptyState title="Sin movimientos todavía"
             description="Tocá el botón + para cargar el primer gasto del viaje." />
         </Card>
         ) : filtered.length === 0 ? (
         <Card className="animate-fade-in">
-          <EmptyState icon={SearchX} title="Nada coincide"
+          <EmptyState title="Nada coincide"
             description="Ningún movimiento coincide con los filtros aplicados."
             action={
               <Button variant="secondary" size="sm" onClick={() => setF(EMPTY)}>
@@ -335,26 +342,19 @@ export default function Movements() {
         ) : (
         // key por firma de filtros: al cambiar un filtro la lista re-entra con
         // un fade corto en vez de un swap seco (reduced-motion la apaga).
-        <div key={JSON.stringify(f)} className="animate-fade-in flex flex-col gap-4">
-          {groups.map((g) => (
-            <section key={g.date}>
-              <DayHeader
-                date={g.date}
-                totalUsd={f.onlyMine && me ? dayTotalShare(g.items, me.id) : dayTotalUsd(g.items)}
-              />
-              <Card className="px-5">
-                {g.items.map((m) => (
-                  <MovementRow key={m.id} mv={m} myId={me?.id}
-                    category={m.category_id != null ? catMap[m.category_id] : undefined}
-                    flag={m.stop_slug ? flagMap[m.stop_slug] : undefined}
-                    preferShare={f.onlyMine}
-                    onOpen={setViewing}
-                    onEdit={(mv) => { setEditing(mv); setEditOpen(true); }}
-                    onDelete={(mv) => { setDeleteErr(null); setToDelete(mv); }} />
-                ))}
-              </Card>
-            </section>
-          ))}
+        <div key={JSON.stringify(f)} className="animate-fade-in">
+          <MovementDays
+            groups={groups}
+            totalOf={(g) => (f.onlyMine && me ? dayTotalShare(g.items, me.id) : dayTotalUsd(g.items))}
+            myId={me?.id}
+            categories={catMap}
+            flags={flagMap}
+            preferShare={f.onlyMine}
+            onOpen={setViewing}
+            onEdit={(mv) => { setEditing(mv); setEditOpen(true); }}
+            onDelete={(mv) => { setDeleteErr(null); setToDelete(mv); }}
+          />
+          <ListEnd />
         </div>
         )}
       </SkeletonReveal>

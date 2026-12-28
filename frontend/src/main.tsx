@@ -7,6 +7,7 @@ import { registerSW } from "virtual:pwa-register";
 
 import App from "./App";
 import "./index.css";
+import { watchKeyboard } from "./lib/keyboard";
 import {
   authCacheBuster,
   CACHE_SCHEMA_VERSION,
@@ -16,6 +17,7 @@ import {
 } from "./lib/queryClient";
 
 registerSW({ immediate: true });
+watchKeyboard();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

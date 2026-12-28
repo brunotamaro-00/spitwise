@@ -157,9 +157,9 @@
        note  = notas y subtítulos
        entry = cuerpo de una entrada: controles, botones, mensajes
      Display (Anton): wordmark en los shells, título de página, splash del login. */
-  --text-fine: 0.625rem;              /* 10px */
+  --text-fine: 0.75rem;               /* 12px: el mínimo de la app */
   --text-fine--line-height: 1.5;
-  --text-meta: 0.6875rem;             /* 11px */
+  --text-meta: 0.75rem;               /* 12px */
   --text-meta--line-height: 1.5;
   --text-note: 0.8125rem;             /* 13px */
   --text-note--line-height: 1.5;
@@ -172,13 +172,9 @@
   --text-splash: 2.5rem;
   --text-splash--line-height: 1;
 
-  /* Tracking: tres roles. Anton grande se aprieta (optical sizing); las
-     mayúsculas se abren según jerarquía — caps para metadata inline,
-     eyebrow para kickers de hero/sección. El -0.035em del Wordmark es spec
-     del logo y vive en Brand.tsx, no acá. */
+  /* Tracking: Anton grande se aprieta (optical sizing). El -0.035em del Wordmark
+     es spec del logo y vive en Brand.tsx, no acá. */
   --tracking-display: -0.02em;
-  --tracking-caps: 0.08em;
-  --tracking-eyebrow: 0.14em;
 
   /* ── Eases (escala transitions.dev) ─────────────────────────────────────
      En @theme para que existan como utilidades (`ease-smooth-out`). Las
@@ -195,8 +191,8 @@
   --default-transition-duration: 150ms;
   --default-transition-timing-function: var(--ease-smooth-out);
 
-  /* Escala de radios del sistema (fija el estándar: controles = lg,
-     paneles/inputs grandes = xl, cards = 2xl, chips = full). */
+  /* Escala de radios del sistema (fija el estándar: campos = xl,
+     cards = 2xl, botones y chips = full). */
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
   --radius-2xl: 1rem;
@@ -204,9 +200,11 @@
   /* Sombras suaves difusas, con tinte cálido (espresso #342112 diluido, no
      negro) para que la dirección de luz sea coherente con el canvas cálido.
      La hero ya lleva tinte ladrillo. */
-  --shadow-sm: 0 1px 2px rgb(52 33 18 / 0.05), 0 2px 6px rgb(52 33 18 / 0.06);
+  --shadow-sm: 0 1px 3px rgb(52 33 18 / 0.05);
   --shadow-md: 0 4px 16px rgb(52 33 18 / 0.10), 0 2px 8px rgb(52 33 18 / 0.05);
-  --shadow-hero: 0 10px 30px -8px rgb(196 68 40 / 0.35), 0 4px 12px -4px rgb(52 33 18 / 0.12);
+  --shadow-hero: 0 6px 18px -8px rgb(52 33 18 / 0.28);
+  /* Lo que flota sobre el contenido: barra de navegación y botón +. */
+  --shadow-float: 0 6px 28px rgb(52 33 18 / 0.18);
 }
 
 /* Gradientes de marca (no son tokens de color de Tailwind: se usan por clase). */
@@ -214,17 +212,23 @@
   /* ── Escala z-index de superficies GLOBALES (fixed/sticky de viewport) ──
      Se consumen como `z-(--z-nav)`. Contextos de apilado locales (tooltip de
      un chart, pill de un segmented) siguen con z-10/z-20 relativos a su padre.
-     El modal tiene que tapar banner y FAB; el toast tapa todo. */
-  --z-nav: 10;      /* header mobile + bottom nav */
+     El modal tiene que tapar banner y barra; el toast tapa todo. */
+  /* Alto de la barra de demo (lo mide DemoBanner). 0 en producción. Todo lo
+     sticky/fixed de arriba se apoya en esto para no quedar tapado. */
+  --banner-h: 0px;
+  /* Cuánto tapa el teclado del celular (lib/keyboard.ts). */
+  --kb: 0px;
+
+  --z-nav: 10;      /* barra de navegación + botón agregar */
   --z-sidebar: 20;  /* sidebar desktop */
   --z-banner: 30;   /* DemoBanner */
-  --z-fab: 30;      /* FAB global (nunca convive con el banner en la misma esquina) */
   --z-overlay: 40;  /* overlay + sheet del Modal */
   --z-toast: 50;
 
 
-  --gradient-hero: linear-gradient(135deg, #C44428 0%, #B0491F 45%, #A67F2A 100%);
-  --gradient-brick: linear-gradient(135deg, #C44428 0%, #9A341D 100%);
+  /* Los tres pasos dan >= 4.5:1 con blanco al 85%, que es el texto chico del
+     hero. El dorado #A67F2A de antes daba 3.7:1 con blanco puro. */
+  --gradient-hero: linear-gradient(135deg, #B83D22 0%, #A2431C 50%, #85601C 100%);
   --gradient-plum: linear-gradient(135deg, #8E3D88 0%, #5C2A70 100%);
   /* Espresso: profundidad cálida para paneles de marca oscuros. */
   --gradient-espresso: linear-gradient(160deg, #3E2818 0%, #2C1B0E 100%);
@@ -282,6 +286,34 @@ body {
   .soft-card { box-shadow: var(--shadow-sm); }
   .soft-pop { box-shadow: var(--shadow-md); }
   .soft-hero { box-shadow: var(--shadow-hero); }
+  .soft-float { box-shadow: var(--shadow-float); }
+
+  /* Lista continua: de borde a borde en el celular, tarjeta con más lugar.
+     El -1rem compensa el p-4 de <main>. */
+  .list-surface {
+    margin-inline: -1rem;
+    background: var(--color-surface);
+  }
+  /* Línea fina entre filas, desde donde empieza el texto (--from). */
+  .list-row { position: relative; }
+  .list-row + .list-row::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: var(--from, 4.25rem);
+    height: 1px;
+    background: var(--color-border);
+    pointer-events: none;
+  }
+  /* Sección que se abre dentro de un formulario. */
+  .fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--duration-fast) var(--ease-smooth-out);
+  }
+  .fold[data-open="true"] { grid-template-rows: 1fr; }
+  .fold > * { min-height: 0; overflow: hidden; }
   .font-tabular { font-variant-numeric: tabular-nums; }
 
   /* ── Indicador de foco ────────────────────────────────────────────────────
@@ -323,45 +355,13 @@ body {
   }
 
   .hero-gradient { background-image: var(--gradient-hero); }
-  .brick-gradient { background-image: var(--gradient-brick); }
   .plum-gradient { background-image: var(--gradient-plum); }
 
-  /* Superficie de marca oscura (eco del tile del logo). Combinar con un hijo
-     .spit-dots posicionado para la firma del escupitajo. */
+  /* Superficie de marca oscura (eco del tile del logo). */
   .espresso-panel {
     background-color: var(--color-espresso);
     background-image: var(--gradient-espresso);
     color: var(--color-espresso-ink);
-  }
-
-  /* Firma de marca: el "trail" de puntitos que escupe la llama del logo.
-     Puntos tenues concentrados hacia la esquina superior derecha (diagonal). */
-  .spit-dots {
-    background-image: radial-gradient(rgb(255 255 255 / 0.14) 1.2px, transparent 1.2px);
-    background-size: 15px 15px;
-    -webkit-mask-image: radial-gradient(130% 130% at 100% 0%, black 0%, transparent 62%);
-    mask-image: radial-gradient(130% 130% at 100% 0%, black 0%, transparent 62%);
-  }
-  /* Variante sobre canvas claro (login, empty states). */
-  .spit-dots-ink {
-    background-image: radial-gradient(rgb(27 26 23 / 0.07) 1.2px, transparent 1.2px);
-    background-size: 15px 15px;
-    -webkit-mask-image: radial-gradient(130% 130% at 100% 0%, black 0%, transparent 62%);
-    mask-image: radial-gradient(130% 130% at 100% 0%, black 0%, transparent 62%);
-  }
-
-  /* Brillo de superficie para heros: overlay hermano (como .spit-dots) sobre
-     un contenedor relative+overflow-hidden. Suma un hairline interior cálido
-     (refracción de borde) + un brillo superior tenue que mata la planitud del
-     gradiente. pointer-events:none; hereda el radio del contenedor. */
-  .hero-sheen {
-    border-radius: inherit;
-    pointer-events: none;
-    background-image: radial-gradient(120% 85% at 12% -8%, rgb(255 255 255 / 0.16), transparent 56%);
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.18),
-      inset 0 0 0 1px rgb(255 255 255 / 0.08),
-      inset 0 -22px 40px -28px rgb(52 33 18 / 0.55);
   }
 }
 
@@ -375,7 +375,15 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .seg-pill { transition: none; }
+  .seg-pill, .fold { transition: none; }
+}
+@media (width >= 40rem) {
+  .list-surface {
+    margin-inline: 0;
+    overflow: hidden;
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow-sm);
+  }
 }
 
 @keyframes fade-in {
@@ -491,7 +499,7 @@ body {
   }
 }
 @media (forced-colors: active) {
-  .soft-card, .soft-pop, .soft-hero {
+  .soft-card, .soft-pop, .soft-hero, .soft-float, .list-surface {
     border: 1px solid CanvasText;
   }
 }

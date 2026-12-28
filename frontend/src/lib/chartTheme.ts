@@ -33,13 +33,13 @@ export type CategoryMeta = {
  *  y contraste ≥3:1 en PASS. La separación CVD peor caso es
  *  Salud↔Otros ΔE 6.4 (deutan), dentro de la banda 6–8 que exige encoding
  *  secundario: toda superficie que pinta color acá lo acompaña con ícono + label
- *  (leyenda del donut, chips, filas) y el donut suma tooltip por gajo, así que el
+ *  (lista de categorías, chips, filas), así que el
  *  color nunca es el único canal de identidad.
  *
  *  Los colores son referencias var() a los tokens --color-accent-* de index.css
  *  (los hex viven SOLO ahí): antes estaban duplicados acá y ya driftearon una
  *  vez (FALLBACK_SERIES quedó en el ink-3 viejo cuando el token se corrigió por
- *  contraste). SVG acepta var() en fill/stroke — el stroke del donut ya lo usaba.
+ *  contraste). SVG acepta var() en fill/stroke.
  *  chartTheme.test.ts verifica que cada token referenciado exista en index.css. */
 export const CATEGORY_META = {
   Alojamiento: { icon: BedDouble, color: "var(--color-brick)", bg: "var(--color-brick-bg)" },

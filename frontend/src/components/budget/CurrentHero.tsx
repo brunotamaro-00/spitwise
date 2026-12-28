@@ -34,7 +34,7 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
       eyebrow={
         <>
           {c.country_flag && <Flag flag={c.country_flag} className="text-sm leading-none" />}
-          {c.city_name} · {stayProgress(c.lived_nights, c.total_nights)}
+          {c.city_name}, {stayProgress(c.lived_nights, c.total_nights)}
         </>
       }
     >
@@ -44,7 +44,7 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
             <AnimatedUsd value={c.living_usd} />
           </p>
           <p className="mt-3 text-sm text-white/85">
-            Sin plan para esta parada — cargalo abajo y vas a ver si alcanza.
+            Sin plan para esta parada. Cargalo abajo y vas a ver si alcanza.
           </p>
         </>
       ) : (
@@ -70,7 +70,7 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
                     que quedan
                   </>
                 )}{" "}
-                acá ·{" "}
+                acá,{" "}
                 <span className="font-tabular font-semibold text-white">
                   {formatUsd(stay.dailyUsd, "whole")}
                 </span>{" "}
@@ -111,7 +111,7 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
                 queda: el plan como banda (57–83 por día) y el plan devengado
                 hasta hoy eran dos conceptos más para alguien que entra de cero,
                 y el veredicto ya viaja en una palabra en el badge. */}
-            <p className="mt-2 text-meta font-medium text-white/70">
+            <p className="mt-2 text-note text-white/85">
               de los <span className="font-tabular">{formatUsd(stay.envelopeUsd, "whole")}</span>{" "}
               del plan de {c.city_name}
             </p>

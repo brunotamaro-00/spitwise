@@ -2,11 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
 
 import { listUsers } from "@/api/users";
+import CategoryIcon from "@/components/CategoryIcon";
 import Flag from "@/components/Flag";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { cashbackLabel, netAmount } from "@/lib/cashback";
-import { categoryBg, categoryColor, categoryIcon } from "@/lib/chartTheme";
 import { capitalize, formatAmount, formatDayHeader, formatUsd } from "@/lib/format";
 import { createdDayKey } from "@/lib/groupByDay";
 import { myShare } from "@/lib/share";
@@ -25,8 +25,8 @@ const FX_LABEL: Record<string, string> = {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
-      <dt className="shrink-0 text-note font-semibold text-ink-3">{label}</dt>
+    <div className="flex items-baseline justify-between gap-4 border-b border-border py-3 last:border-b-0">
+      <dt className="shrink-0 text-sm text-ink-3">{label}</dt>
       {/* Wrapea, no trunca: este sheet existe para mostrar la ficha completa,
           así que la fila de cashback ("2% · bruto CZK 1.234,56") y las ciudades
           de nombre largo tienen que verse enteras. */}
@@ -49,31 +49,21 @@ export default function MovementSheet({ mv, category, flag, myId, onEdit, onDele
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: listUsers, staleTime: Infinity });
   const isSettlement = mv.type === "settlement";
   const payer = users.find((u) => u.id === mv.paid_by);
-  const Icon = categoryIcon(isSettlement ? undefined : category?.name);
   const share = myId != null ? myShare(mv, myId) : null;
   const fxNote = FX_LABEL[mv.fx_source];
   const cbLabel = isSettlement ? null : cashbackLabel(mv);
 
   return (
     <Modal title={mv.description || (isSettlement ? "Pago (saldo)" : "Movimiento")} onClose={onClose}>
-      <div className="flex items-start gap-4">
-        <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-          style={{
-            background: isSettlement ? "var(--color-surface-2)" : categoryBg(category?.name ?? null),
-            color: isSettlement ? "var(--color-ink-3)" : categoryColor(category?.name ?? null),
-          }}
-          aria-hidden="true"
-        >
-          <Icon size={20} strokeWidth={2} />
-        </span>
+      <div className="flex items-center gap-4">
+        <CategoryIcon name={category?.name} settlement={isSettlement} size={48} />
         <div className="min-w-0">
           <p className="font-display text-4xl leading-none tracking-display text-ink font-tabular">{formatUsd(mv.amount_usd)}</p>
           {mv.currency !== "USD" && (
             <p className="mt-1.5 font-tabular text-sm text-ink-3">
               {/* Neto local (bruto - cashback), que es lo que se convirtió a USD.
                   El TC necesita sus decimales reales (1,0850), no el de 1 decimal. */}
-              {mv.currency} {formatAmount(String(netAmount(mv)))} · TC{" "}
+              {mv.currency} {formatAmount(String(netAmount(mv)))}, TC{" "}
               {Number(mv.fx_rate).toLocaleString("es-AR", { maximumFractionDigits: 4 })}
               {fxNote && <span className="ml-1 font-semibold text-danger">({fxNote})</span>}
             </p>
@@ -90,10 +80,10 @@ export default function MovementSheet({ mv, category, flag, myId, onEdit, onDele
           <Row label={mv.status === "pending" ? "Se paga" : mv.status === "awaiting" ? "Venció" : "Pagado"}>
             {capitalize(formatDayHeader(mv.payment_date))}
             {mv.status === "pending" && (
-              <span className="ml-1.5 font-semibold text-accent-amber-ink"> · TC provisorio</span>
+              <span className="block text-note text-accent-amber-ink">TC provisorio</span>
             )}
             {mv.status === "awaiting" && (
-              <span className="ml-1.5 font-semibold text-accent-amber-ink"> · falta confirmarlo</span>
+              <span className="block text-note text-accent-amber-ink">Falta confirmarlo</span>
             )}
           </Row>
         )}
@@ -114,7 +104,7 @@ export default function MovementSheet({ mv, category, flag, myId, onEdit, onDele
         </Row>
         {cbLabel && (
           <Row label="Cashback">
-            {cbLabel} · bruto {mv.currency} {formatAmount(mv.amount)}
+            {cbLabel}, bruto {mv.currency} {formatAmount(mv.amount)}
           </Row>
         )}
         {!isSettlement && <Row label="División">{SPLIT_LABEL[mv.split] ?? mv.split}</Row>}

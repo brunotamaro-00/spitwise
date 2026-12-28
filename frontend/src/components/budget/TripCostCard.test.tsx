@@ -33,12 +33,12 @@ const cost = (over: Partial<TripCost>): TripCost => ({ ...base, ...over });
 describe("TripCostCard", () => {
   it("el total manda y las tres filas dicen de qué está hecho", () => {
     render(<TripCostCard cost={base} fixed={fixed} />);
-    expect(screen.getByText("costo estimado del viaje")).toBeTruthy();
+    expect(screen.getByText("Costo estimado del viaje")).toBeTruthy();
     expect(screen.getByText("USD 14.725")).toBeTruthy();
     expect(screen.getByText("USD 7.992")).toBeTruthy();   // vivir
     expect(screen.getByText("USD 4.845")).toBeTruthy();   // alojamiento
     expect(screen.getByText("USD 1.889")).toBeTruthy();   // generales
-    expect(screen.getByText("vuelos, pases, seguros")).toBeTruthy();
+    expect(screen.getByText("Vuelos, pases, seguros")).toBeTruthy();
   });
 
   it("dice cuántas noches faltan reservar y a qué precio se estimaron", () => {
@@ -53,8 +53,8 @@ describe("TripCostCard", () => {
         fixed={{ ...fixed, booked_nights: 108 }}
       />,
     );
-    expect(screen.getByText("comprometido hasta hoy")).toBeTruthy();
-    expect(screen.getByText("lo que llevan gastado hasta hoy")).toBeTruthy();
+    expect(screen.getByText("Comprometido hasta hoy")).toBeTruthy();
+    expect(screen.getByText("Lo que llevan gastado hasta hoy")).toBeTruthy();
   });
 
   // El veredicto contra la banda es trabajo de /presupuesto: acá no hay color.
