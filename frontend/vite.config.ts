@@ -9,8 +9,11 @@ export default defineConfig({
     // Los datos offline los resuelve la persistencia de TanStack Query.
     VitePWA({
       registerType: "autoUpdate",
+      // No "sw.js": ese nombre lo ocupa el worker de retiro (public/sw.js).
+      filename: "app-sw.js",
       manifest: false, // usamos el manifest.webmanifest estático de public/
       workbox: {
+        globIgnores: ["sw.js"],
         globPatterns: ["**/*.{js,css,html,woff2,png,webp,svg,webmanifest}"],
         navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//],
       },

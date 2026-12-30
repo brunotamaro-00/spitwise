@@ -15,6 +15,14 @@
       }
     }
   },
+  "redirects": [
+    {
+      "source": "/((?!sw\\.js$).*)",
+      "has": [{ "type": "host", "value": "spitwise.lat" }],
+      "destination": "https://demo.spitwise.lat/$1",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
     { "source": "/health", "destination": { "service": "api" } },
