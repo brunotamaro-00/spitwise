@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _force_asyncpg(cls, v: str) -> str:
-        # Railway/Neon dan postgresql://...; SQLAlchemy async necesita el driver explícito.
+        # Neon da postgresql://...; SQLAlchemy async necesita el driver explícito.
         if v.startswith("postgresql://"):
             v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
         if not v.startswith("postgresql+asyncpg://"):
@@ -47,8 +47,7 @@ class Settings(BaseSettings):
     environment: str = "dev"
     trip_default_timezone: str = "Europe/Madrid"
 
-    # Deploy público de muestra (demo.spitwise.lat): mismo repo y rama que prod,
-    # solo cambian las env vars. Apaga el canal de WhatsApp — la demo es solo la
+    # Deploy público de muestra (demo.spitwise.lat), hoy el único. Apaga el canal de WhatsApp — la demo es solo la
     # web — y marca la data como ficticia en el frontend vía /public-config.
     demo_mode: bool = False
     # "Hoy" congelado de la demo (YYYY-MM-DD), leído en trip_time.today_in_tz.
@@ -76,14 +75,14 @@ class Settings(BaseSettings):
 
     # Integración Andiamo
     trip_shared_api_key: str = "change-me-shared-key"
-    andiamo_url: str = ""  # ej. https://andiamo.lat
+    andiamo_url: str = ""  # ej. https://demo.andiamo.lat
 
     # Stop local "Pititas" (4-11 sept): username dueño de esa parada. Vacío =>
     # no se siembra y el itinerario se comporta como si no existiera.
     pititas_owner: str = ""
 
     # Dominio público de esta app (para deep-links del bot hacia el frontend).
-    # ej. https://spitwise.lat ; vacío => el bot omite el link.
+    # ej. https://demo.spitwise.lat ; vacío => el bot omite el link.
     spitwise_url: str = Field(default="", alias="SPITWISE_URL")
 
     # LLM (parser de gastos). Proveedor: "anthropic" | "openai" | "" (auto:

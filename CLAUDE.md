@@ -4,6 +4,11 @@ Contexto de arranque para cualquier agente que trabaje en este repo. Leé esto a
 
 ## Qué es
 
+> **Estado (dic 2026):** el viaje terminó y lo único desplegado es la **demo pública** en Vercel
+> (proyecto `spitwise-demo`, `demo.spitwise.lat`, Postgres en Neon). La producción de Railway está
+> apagada: el bot de WhatsApp y el login con contraseña siguen en el código y con tests, pero no
+> corren en ningún lado. Donde este archivo dice "prod", es el modo sin `DEMO_MODE`.
+
 **Spitwise** es el ledger de gastos de un viaje de pareja (Bruno + Katia). Registra gastos compartidos, splits, FX a USD, analytics por ciudad y el neto entre dos personas.
 
 Dos canales:
@@ -20,14 +25,14 @@ No hay Telegram. No es multi-grupo: el negocio asume **exactamente 2 usuarios**.
 | Capa | Tecnología |
 |------|------------|
 | Backend | Python ≥3.11 / 3.12, FastAPI, SQLAlchemy 2 async, asyncpg, Alembic |
-| DB | PostgreSQL (Railway en prod; local en dev) |
+| DB | PostgreSQL (Neon en la demo; local o SQLite en dev) |
 | LLM | Anthropic (default) o OpenAI — parser (Haiku / gpt-4o-mini) + chat Q&A (Sonnet / gpt-5-mini) |
 | WhatsApp | Meta Cloud API + HMAC webhook |
 | FX | Frankfurter + DolarAPI (ARS/MEP) + override manual |
 | Frontend | React 19, Vite 8, TypeScript, Tailwind v4, TanStack Query, React Router 7, Lucide |
-| Deploy | Railway — **un solo** proceso Docker (API + SPA + webhook). **Nunca** `uvicorn --workers` (locks del bot son in-process) |
+| Deploy | Vercel, *Services* en `vercel.json`: `web` (Vite) + `api` (FastAPI serverless), en cada push a `main`. El modo completo con bot necesita **un solo** proceso persistente (`Dockerfile`; **nunca** `uvicorn --workers`: los locks son in-process) |
 
-**Demo pública (`demo.spitwise.lat`):** mismo repo y rama que prod, gobernada por `DEMO_MODE`. Apaga el router del webhook (la demo es solo la web), **saltea el gate de contraseña del login** (entrada libre: es el punto del deploy) y `DEMO_TODAY` **congela el reloj del viaje** en `trip_time.today_in_tz` — el único punto donde la web lee la fecha. Tiene que ser el mismo valor que congela Andiamo (`NEXT_PUBLIC_DEMO_TODAY`) o cada app muestra una parada actual distinta. Seed: `scripts/seed_demo_money.py` (ver `DEPLOY.md`).
+**Demo pública (`demo.spitwise.lat`):** el único deploy, desde `main`, gobernado por `DEMO_MODE`. Corre en funciones serverless: el arranque no siembra ni sincroniza, eso lo hace el reset diario (`GET /api/v1/demo/reset`, cron de `vercel.json`, `CRON_SECRET`). **Las migraciones no corren solas:** hay que aplicar `alembic upgrade head` contra Neon antes de pushear un cambio de esquema. Apaga el router del webhook (la demo es solo la web), **saltea el gate de contraseña del login** (entrada libre: es el punto del deploy) y `DEMO_TODAY` **congela el reloj del viaje** en `trip_time.today_in_tz` — el único punto donde la web lee la fecha. Tiene que ser el mismo valor que congela Andiamo (`NEXT_PUBLIC_DEMO_TODAY`) o cada app muestra una parada actual distinta. Seed: `scripts/seed_demo_money.py` (ver `../DEPLOY-spitwise.md`).
 
 **`spitwise.lat` solo redirige a la demo** (`redirects` de `vercel.json`, por host). La excepción es `/sw.js`, que tiene que dar 200 ahí: es un worker de retiro (`frontend/public/sw.js`) que desinstala el de la producción vieja, que seguía sirviendo el login desde caché. No volver a poner la redirección en el dominio desde el panel de Vercel: tapa `/sw.js` y el navegador rechaza un service worker redirigido. El worker de la app es `/app-sw.js`.
 
@@ -37,15 +42,15 @@ No hay Telegram. No es multi-grupo: el negocio asume **exactamente 2 usuarios**.
 
 **A la demo se entra con UN click, como Bruno.** "Entrar a la demo" es lo único entre la URL y el Inicio: la presentación del proyecto vive plegada en esa misma card ("Cómo está hecha") y no en un modal previo. Mientras la config no llegó, `useIsDemo` decide por el dominio. No volver a poner un diálogo antes ni después de ese botón.
 
-La pantalla `/login` de prod es la puerta de entrada de quien viene del CV, y está diseñada para eso: el CTA a `DEMO_URL` (vía `/public-config`, porque el bundle se compila en el Dockerfile y ninguna `VITE_*` de runtime llega) es el **único focal**, y el gate de contraseña vive plegado en un `<details>` ("Soy Bruno o Katia") que se abre solo cuando hay error. No re-inflar el gate ni demoter el CTA.
+La pantalla `/login` sin `DEMO_MODE` (hoy no se ve: `spitwise.lat` redirige a la demo) era la puerta de entrada de quien viene del CV, y está diseñada para eso: el CTA a `DEMO_URL` (vía `/public-config`, porque el bundle se compila en el Dockerfile y ninguna `VITE_*` de runtime llega) es el **único focal**, y el gate de contraseña vive plegado en un `<details>` ("Soy Bruno o Katia") que se abre solo cuando hay error. No re-inflar el gate ni demoter el CTA.
 
 ## Layout del repo
 
 ```
 spitwise/
 ├── CLAUDE.md                 ← este archivo
-├── Dockerfile                ← multi-stage: Vite build → Python runtime
-├── railway.json
+├── vercel.json               ← deploy de la demo: servicios, redirección de spitwise.lat y cron
+├── Dockerfile                ← modo completo con bot, en un proceso (hoy sin uso)
 ├── .claude/commands/         ← skills de UI genéricos (no lógica de dominio)
 ├── backend/
 │   ├── app/
@@ -247,7 +252,7 @@ Definido en `backend/app/db/models.py`. Tipos API en `api/schemas.py`; mirror TS
 5. **Resolución de ciudad** (`bot/capture.py::resolve_place` + API): (a) ciudad explícita que matchea una parada → esa; (b) ciudad que no matchea (day-trip "Sintra") → la parada base de la fecha de referencia — `city_name` **siempre** sale de un `Stop` o es `null`, nunca texto libre; (c) sin ciudad ni fecha → parada de hoy (estricta: fuera de rango => General); (d) sin ciudad solo con flag `general` explícito o settlements. La API valida `stop_slug` contra paradas reales (422 si no existe) y deriva `city_name` del Stop.
 6. **Re-precio de FX** (`fx.reprice_movement`, política única de API/editor/batch): al cambiar el neto de un movimiento existente **no** se re-cotiza a ciegas. Dos tasas están **lockeadas** (`fx.is_rate_locked`): `fx_source=manual` (invariante 6 de siempre) y `status='awaiting'` (el TC real ya lo fijó `due.py`; recotizar lo rompe en ARS, donde `get_rate_to_usd` fuerza `cache_date=today`). Y si el proveedor está caído (`src='fallback'`) pero ya había tasa buena, se **conserva** la buena — misma guarda que `due.py`. Además los bordes comparan **valores**, no presencia de campos: un cliente que re-manda el body entero no gatilla nada (`AddMovementDialog` manda diff contra `editing`). `map_fx_source` también vive en `fx.py`: no volver a duplicarlo.
 7. **Itinerario** no se hardcodea: usar filas `Stop` sincronizadas.
-8. **Stops locales** (`Stop.is_local`, hoy solo *Pititas*): existen solo en Spitwise. El sync de Andiamo **no** los reconcilia y las APIs de integración **no** los exponen. Un `Stop.owner_username` seteado imputa **por fecha** solo a ese usuario, y **por remitente** (no por `paid_by`). Nombrar la parada es intención explícita y matchea para **los dos** (Bruno puede mandar un gasto a Pititas si le pagó algo de ese tramo); lo que no cambia es el default por fecha. Ver `app/stops_local.py` y la sección *Stop local Pititas* de `DEPLOY.md`.
+8. **Stops locales** (`Stop.is_local`, hoy solo *Pititas*): existen solo en Spitwise. El sync de Andiamo **no** los reconcilia y las APIs de integración **no** los exponen. Un `Stop.owner_username` seteado imputa **por fecha** solo a ese usuario, y **por remitente** (no por `paid_by`). Nombrar la parada es intención explícita y matchea para **los dos** (Bruno puede mandar un gasto a Pititas si le pagó algo de ese tramo); lo que no cambia es el default por fecha. Ver `app/stops_local.py` y la sección *Stop local Pititas* de `../DEPLOY-spitwise.md`.
    - **Split por default según dueño** (`capture.owner_split`, aplicado en el bot **y** en `POST /movements`): un gasto que cae en una parada con `owner_username` no se reparte 50/50 — es de esa persona por default, sin aclararlo. El valor es relativo al pagador: paga el dueño → `payer_only`; paga el otro → `other_only` (la card muestra *Solo Katia* / *Solo Bruno* en ambos casos). Solo pisa el default `shared`; un split individual explícito en el mensaje se respeta. Pititas tiene `owner_username=katia` desde el seed; Portugal (Lisboa/Porto) lo recibe de `stops_local._sync_counterpart_owner` (paradas contenidas enteras en la ventana de Pititas → dueño = el otro viajero). Sin owner seteado, degrada a `shared`.
 9. **El parser recibe el catálogo de paradas** (`load_city_names`): sin él, el LLM solo reconoce ciudades por cultura general y se pierde las de nombre propio (*Pititas*, *Highlands*). Si agregás una parada de nombre raro, no hace falta tocar el prompt — sale de la DB.
 10. **Cashback** (`app/cashback.py`, `Movement.cashback_kind`/`cashback_value`): cashback de tarjeta declarado al cargar el gasto. `amount` siempre guarda el **bruto** tipeado (lo que dice el ticket / lo que se ve al editar); el **neto** es derivado (`net_amount`, `kind='pct'`→% / `'amount'`→monto fijo local, clamp a ≥0) y se **hornea en `amount_usd`** con la regla única de todo borde de escritura: `amount_usd = net_amount(...) × fx_rate` (fx_rate = tasa de mercado pura). De ahí sale que balance, spend, analytics e integración reflejan el neto **sin tocarlos** (todos ya usan `amount_usd`). El cashback **baja el gasto para los dos** (un shared con cashback reparte el neto). NULL = sin cashback (net == gross). Solo en `expense` (nunca settlement). En la web se muestra el neto + badge/row; el bruto solo al editar. Un cashback fijo mayor al gasto se descarta en TODOS los canales (`normalize_cashback` con el monto, además de `validate_cashback` en la API): sin eso el bot aceptaba "20 euros con 50 de cashback" y el neto clampeaba a 0. Cuotas: el cashback en `pct` se replica a cada etapa; `amount` fijo + cuotas no se reparte (edge documentado). Sumar un sitio que compute `amount_usd` obliga a partir del neto — no dupliques `amount * rate`.
@@ -354,17 +359,17 @@ Rutas (`App.tsx`): `/login`, `/` Dashboard (en pantalla se llama "Inicio"), `/pr
 - Reutilizar `compute_balance`, `user_share`, `convert_to_usd` — no duplicar reglas.
 - Updates parciales de movimientos: `MovementUpdate` + `model_fields_set`, no `MovementIn`.
 - Tests backend: `FakeLLM` + fixtures de `conftest.py` (SQLite in-memory).
-- Secretos solo en env / Railway — nunca committear `.env`.
-- Cuenta Railway **personal** (misma que Andiamo), no Kavak.
+- Secretos solo en las variables de Vercel o en `.env` local — nunca committear `.env`. El repo es **público**.
+- Cuentas **personales** de Vercel y Neon (las mismas de Andiamo), no Kavak.
 
 ## Variables de entorno (nombres)
 
 Mínimo local (`.env.example`): `DATABASE_URL`, `FRANKFURTER_URL`, `DOLARAPI_URL`, `SPITWISE_URL`, `ENVIRONMENT`.
 
-Producción / features (ver `config.py` y `../DEPLOY-spitwise.md`):
+Deploy y features (ver `config.py` y `../DEPLOY-spitwise.md`):
 
 - Auth: `SECRET_KEY`, `LOGIN_PASSWORDS` (lista separada por comas), `AUTH_USERS` (`user:pass:wa_id,...` — solo el `wa_id` se usa), `JWT_EXPIRE_DAYS`, `CORS_ORIGINS`
-- Demo: `DEMO_MODE`, `DEMO_TODAY`, `DEMO_URL`
+- Demo: `DEMO_MODE`, `DEMO_TODAY`, `CRON_SECRET`, `DEMO_URL` (solo sin `DEMO_MODE`)
 - LLM: `LLM_PROVIDER`, `ANTHROPIC_*`, `OPENAI_*`, `CHAT_TIMEOUT_SECONDS`, `QA_*`
 - WhatsApp: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_GRAPH_VERSION`
 - Integración: `TRIP_SHARED_API_KEY`, `ANDIAMO_URL`

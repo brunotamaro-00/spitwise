@@ -62,7 +62,7 @@ os.environ["LLM_PROVIDER"] = PROVIDER
 os.environ.setdefault("ENVIRONMENT", "dev")
 os.environ.setdefault("SECRET_KEY", "trip-scenario-runner-local-only")
 os.environ["AUTH_USERS"] = "bruno:demo:549111,katia:demo:549222"
-# Deep-links del agente: forzar local aunque .env apunte a Railway.
+# Deep-links del agente: forzar local aunque .env apunte a un deploy.
 os.environ["ANDIAMO_URL"] = "http://localhost:3000"
 
 from app.andiamo import ensure_stops_fresh  # noqa: E402

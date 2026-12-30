@@ -32,6 +32,6 @@ async def get_public_config() -> ConfigOut:
     auth porque no revela nada: `andiamo_url` y `demo_url` ya son dominios
     públicos y `demo` es una constante del deploy.
     No alcanza con un `VITE_*`: el bundle se construye dentro del Dockerfile,
-    así que una env var de runtime de Railway nunca llegaría al build.
+    así que una env var de runtime del server nunca llegaría al build.
     """
     return _config()

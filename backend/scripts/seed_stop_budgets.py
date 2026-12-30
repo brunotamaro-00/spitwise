@@ -3,7 +3,7 @@
 Idempotente **por inserción**: solo crea las filas que faltan y nunca updatea.
 Lo editado desde la web manda; volver a correr el script no lo pisa. `--force`
 es la excepción documentada, para el one-off que abre las bandas después de la
-migración 0013 (ver DEPLOY.md).
+migración 0013 (ver ../DEPLOY-spitwise.md).
 
 Uso (correr DESPUÉS del primer sync del itinerario: los slugs se validan
 contra las paradas ya sincronizadas):

@@ -250,7 +250,7 @@ class FxRate(Base):
 
 # Ojo con las ventanas de frescura (dedupe, pendings, cache de sync): las
 # columnas con `server_default=now()` las estampa POSTGRES y las comparaciones
-# las hace el reloj de la app (`trip_time.utcnow_naive`). Cierra porque Railway
+# las hace el reloj de la app (`trip_time.utcnow_naive`). Cierra porque el server
 # corre en UTC; unificarlo del lado de la app tocaría todos los defaults y el
 # riesgo es mayor que el beneficio.
 class WhatsAppDedupe(Base):

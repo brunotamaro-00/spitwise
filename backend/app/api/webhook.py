@@ -22,7 +22,7 @@ from app.whatsapp.verify import IncomingMessage, iter_incoming_messages, verify_
 router = APIRouter(prefix="/webhooks", tags=["webhook"])
 logger = logging.getLogger(__name__)
 
-# Locks por chat: válidos porque Railway corre un único proceso persistente.
+# Locks por chat: válidos porque el bot se despliega en un único proceso persistente.
 _wa_locks: dict[str, asyncio.Lock] = {}
 
 

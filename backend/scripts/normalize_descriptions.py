@@ -4,7 +4,7 @@ Aplica app.textnorm.normalize_description (primera letra en mayúscula + nombres
 propios = nombres de Stops en su capitalización canónica) a todos los
 movimientos existentes. Idempotente: solo updatea las filas que cambian.
 
-Uso contra prod (Railway):
+Uso contra una base remota:
 
     cd backend
     DATABASE_URL="postgresql+asyncpg://..." \

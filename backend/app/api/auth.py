@@ -36,7 +36,7 @@ def verify_password(plain: str, hashed: str) -> bool:
 def login_passwords() -> list[str]:
     """Contraseñas válidas del login web (env LOGIN_PASSWORDS, separadas por comas).
 
-    Se trimea y se descartan vacías: una coma de más en la UI de Railway no puede
+    Se trimea y se descartan vacías: una coma de más al cargar la variable no puede
     crear una contraseña vacía que matchearía un campo sin completar.
     """
     return [p.strip() for p in get_settings().login_passwords.split(",") if p.strip()]
@@ -58,7 +58,7 @@ def is_valid_login_password(candidate: str) -> bool:
 
 
 # Freno a la fuerza bruta. El servicio corre en UN solo proceso (los locks del bot
-# lo exigen, ver DEPLOY.md), así que un dict de módulo lo comparten todos los
+# lo exigen, ver CLAUDE.md), así que un dict de módulo lo comparten todos los
 # requests — mismo patrón que el throttle de app/due.py. Se pierde en cada deploy,
 # que es aceptable con una ventana de 10 minutos.
 _MAX_FAILURES = 8
@@ -77,7 +77,7 @@ def _recent_failures(key: str, now: float) -> list[float]:
 
 
 def _client_key(request: Request) -> str:
-    # Railway está detrás de un proxy: la IP del socket es siempre la del proxy.
+    # El deploy está detrás de un proxy: la IP del socket es siempre la del proxy.
     # Un header spoofeable alcanza — esto es un badén encima de una contraseña
     # real, no la decisión de autorización.
     forwarded = request.headers.get("x-forwarded-for", "")

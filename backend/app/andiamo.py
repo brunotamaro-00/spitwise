@@ -129,7 +129,7 @@ async def sync_stops(session: AsyncSession, *, client: httpx.AsyncClient | None 
 
 _FRESH_TTL = timedelta(hours=6)
 # Guardas in-process: válidas SOLO porque el deploy corre un único proceso
-# uvicorn (ver DEPLOY.md — nunca --workers). _dirty coalesce webhooks que
+# uvicorn (ver CLAUDE.md — nunca --workers). _dirty coalesce webhooks que
 # llegan mientras un sync está corriendo: se agenda exactamente un run más.
 _refresh_running = False
 _dirty = False

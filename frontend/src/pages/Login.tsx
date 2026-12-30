@@ -103,8 +103,8 @@ export default function Login() {
               <div className="flex flex-col gap-3 pt-1 text-sm leading-relaxed text-ink-2">
                 <p>FastAPI, SQLAlchemy 2 async, PostgreSQL, React 19 y TanStack Query.</p>
                 <p>
-                  En producción los gastos se cargan sobre todo por un bot de WhatsApp con un LLM que
-                  entiende &ldquo;35 euros de cena en Viena, mitad y mitad&rdquo;. Ese canal no está en
+                  Durante el viaje los gastos se cargaban sobre todo por un bot de WhatsApp con un LLM
+                  que entiende &ldquo;35 euros de cena en Viena, mitad y mitad&rdquo;. Ese canal no está en
                   la demo.
                 </p>
                 {config?.andiamo_url && (

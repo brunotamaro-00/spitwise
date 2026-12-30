@@ -256,7 +256,7 @@ async def sync_documents(session: AsyncSession, *, client: httpx.AsyncClient | N
 
 _CONTENT_FRESH_TTL = timedelta(hours=6)
 # Guardas in-process: válidas SOLO por el proceso único de uvicorn (ver
-# DEPLOY.md). Mismo patrón _dirty/coalescing que andiamo.py.
+# CLAUDE.md). Mismo patrón _dirty/coalescing que andiamo.py.
 _refresh_running = False
 _dirty = False
 # Alcance de la pasada encolada: True = saltear guías (lo caro). Solo tiene

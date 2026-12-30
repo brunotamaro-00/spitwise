@@ -1,4 +1,4 @@
-# Secretos: nunca commitear (los valores viven en Railway)
+# Secretos: nunca commitear (los valores viven en Vercel)
 .env
 .env.*
 !.env.example
