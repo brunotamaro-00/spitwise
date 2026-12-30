@@ -11,7 +11,7 @@ const CDN = `https://cdn.jsdelivr.net/gh/lipis/flag-icons@${VERSION}/flags/4x3`;
 
 // Europa del itinerario + vecinas + AR/US/EU (monedas y visitas probables).
 const CODES = [
-  "gb", "gb-sct", "pt", "es", "fr", "it", "de", "at", "ch", "nl", "be", "lu",
+  "gb", "gb-eng", "gb-sct", "pt", "es", "fr", "it", "de", "at", "ch", "nl", "be", "lu",
   "cz", "pl", "hu", "si", "hr", "sk", "dk", "se", "no", "fi", "ie", "gr",
   "ro", "bg", "rs", "ba", "me", "mk", "al", "ar", "us", "eu",
 ];

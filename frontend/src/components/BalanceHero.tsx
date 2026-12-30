@@ -19,11 +19,11 @@ export default function BalanceHero({ balance, names, myId, onSettle }: {
     return (
       <Card className="flex items-center gap-4 p-5">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-success-bg text-success">
-          <Check size={22} strokeWidth={2.5} aria-hidden="true" />
+          <Check size={20} strokeWidth={2} aria-hidden="true" />
         </span>
         <div>
           <p className="font-bold text-success">Están a mano</p>
-          <p className="text-note text-ink-3">Ninguno le debe al otro</p>
+          <p className="text-sm text-ink-3">Ninguno le debe al otro</p>
         </div>
       </Card>
     );
@@ -53,7 +53,7 @@ export default function BalanceHero({ balance, names, myId, onSettle }: {
         />
       </div>
       <Button variant="secondary" size="sm" onClick={onSettle}>
-        <Handshake size={17} strokeWidth={2} aria-hidden="true" />
+        <Handshake size={18} strokeWidth={2} aria-hidden="true" />
         Saldar
       </Button>
     </Card>

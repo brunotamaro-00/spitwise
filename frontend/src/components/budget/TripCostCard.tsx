@@ -34,8 +34,8 @@ export default function TripCostCard({
       label: "Vivir",
       hint:
         cost.basis === "projected"
-          ? "proyectado al ritmo de lo que ya cerraron"
-          : "lo que llevan gastado hasta hoy",
+          ? "proyectado al ritmo de las ciudades que ya pasaron"
+          : "lo que llevás gastado hasta hoy",
       usd: cost.living_usd,
     },
     {
@@ -67,11 +67,11 @@ export default function TripCostCard({
             className="list-row [--from:3.25rem] flex items-center gap-3 py-3"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[32%] bg-surface-2 text-ink-2">
-              <Icon size={19} strokeWidth={2} aria-hidden="true" />
+              <Icon size={18} strokeWidth={2} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold text-ink">{label}</span>
-              {hint && <span className="block text-note text-ink-3">{capitalize(hint)}</span>}
+              {hint && <span className="block text-sm text-ink-3">{capitalize(hint)}</span>}
             </span>
             <span className="shrink-0 font-tabular font-bold text-ink">
               {formatUsd(usd, "whole")}

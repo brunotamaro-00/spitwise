@@ -83,7 +83,7 @@ export default function BudgetTargetDialog({ city, onClose }: {
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field
           label="Plan por día"
-          hint="USD por persona, sin alojamiento: comida, café, super, transporte, salidas y actividades. El máximo es el techo."
+          hint="USD por persona, sin alojamiento: comida, café, super, transporte, salidas y actividades. El máximo es el límite."
         >
           <div className="flex items-center gap-2">
             <Input
@@ -108,7 +108,7 @@ export default function BudgetTargetDialog({ city, onClose }: {
         </Field>
 
         {center != null && (
-          <p className="-mt-1 text-xs font-medium text-ink-3">
+          <p className="-mt-1 text-meta font-medium text-ink-3">
             Objetivo{" "}
             <span className="font-tabular font-semibold text-ink-2">
               USD {Math.round(center)}
@@ -127,7 +127,7 @@ export default function BudgetTargetDialog({ city, onClose }: {
           />
         </Field>
 
-        <p className="text-xs font-medium text-ink-3">
+        <p className="text-meta font-medium text-ink-3">
           {city.nights} noche{city.nights === 1 ? "" : "s"}
           {city.movement_count > 0 && (
             <>
@@ -139,7 +139,7 @@ export default function BudgetTargetDialog({ city, onClose }: {
                 {city.movement_count === 1
                   ? "Ver el gasto"
                   : `Ver los ${city.movement_count} gastos`}
-                <ArrowRight size={12} strokeWidth={2.25} aria-hidden="true" />
+                <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
               </Link>
             </>
           )}

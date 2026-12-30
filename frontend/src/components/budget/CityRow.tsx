@@ -25,9 +25,11 @@ export default function CityRow({ c, onEdit }: { c: CityBudget; onEdit: () => vo
       aria-label={`Editar el plan de ${c.city_name}`}
       className="focus-ring-inset list-row [--from:1.25rem] flex min-h-16 w-full cursor-pointer flex-col gap-2 px-5 py-4 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2"
     >
-      <div className="flex w-full items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-bold leading-snug text-ink">
+      {/* Dos renglones y no dos columnas: el desvío en plata es ancho, y en una
+          columna propia le cortaba el nombre a la ciudad en pantallas angostas. */}
+      <div className="flex w-full flex-col gap-1">
+        <div className="flex items-center justify-between gap-3">
+          <p className="flex min-w-0 items-center gap-1.5 font-bold leading-snug text-ink">
             {c.country_flag && <Flag flag={c.country_flag} className="shrink-0 text-sm leading-none" />}
             <span className="min-w-0 truncate">{c.city_name}</span>
             {c.status === "current" && (
@@ -36,37 +38,35 @@ export default function CityRow({ c, onEdit }: { c: CityBudget; onEdit: () => vo
               </Badge>
             )}
           </p>
-          <p className="mt-0.5 text-note text-ink-3">
+          <span className="flex shrink-0 items-center">
+            {!hasPlan ? (
+              <Badge tone="brick">
+                <Plus size={14} strokeWidth={2} aria-hidden="true" />
+                Definir
+              </Badge>
+            ) : value && !isZeroMoney(value) ? (
+              <span className="font-tabular font-bold leading-snug text-ink">
+                {formatUsd(value, "whole")}
+                <span className="font-sans text-sm font-medium text-ink-3"> por día</span>
+              </span>
+            ) : (
+              <span className="text-sm text-ink-3">{future ? "Por venir" : "—"}</span>
+            )}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="text-sm text-ink-3">
             {c.nights} noche{c.nights === 1 ? "" : "s"}
             {plan ? <>, plan <span className="whitespace-nowrap font-tabular">{plan}</span></> : <>, sin plan</>}
           </p>
-          {c.note && <p className="text-note text-ink-3">{c.note}</p>}
-        </div>
-
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          {!hasPlan ? (
-            <Badge tone="brick">
-              <Plus size={11} strokeWidth={2.5} aria-hidden="true" />
-              Definir
-            </Badge>
-          ) : value && !isZeroMoney(value) ? (
-            <span className="font-tabular font-bold leading-snug text-ink">
-              {formatUsd(value, "whole")}
-              <span className="font-sans text-note font-medium text-ink-3"> por día</span>
-            </span>
-          ) : (
-            <span className="text-note text-ink-3">
-              {future ? "Por venir" : "—"}
-            </span>
-          )}
           <BandBadge
             position={c.band_position}
-            edgeDeltaPct={c.edge_delta_pct}
             min={c.target_min_usd}
             max={c.target_max_usd}
             value={value}
           />
         </div>
+        {c.note && <p className="text-sm text-ink-3">{c.note}</p>}
       </div>
 
       {/* La barra es lo que se escanea: con 27 filas, nadie lee 27 números. */}

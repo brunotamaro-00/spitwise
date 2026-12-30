@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatAmount,
   formatDayHeader,
+  formatListDay,
   formatShortDate,
   formatUsd,
   isValidAmountInput,
@@ -85,5 +86,14 @@ describe("format", () => {
   it("fechas en dd/mm sin corrimiento de zona horaria", () => {
     expect(formatShortDate("2026-08-06")).toBe("06/08");
     expect(formatDayHeader("2026-08-06")).toMatch(/^\w+\.? 06\/08$/);
+  });
+});
+
+describe("formatListDay", () => {
+  it("dice Hoy y Ayer contra la fecha del viaje, también al cruzar de mes", () => {
+    expect(formatListDay("2026-09-01", "2026-09-01")).toBe("Hoy");
+    expect(formatListDay("2026-08-31", "2026-09-01")).toBe("Ayer");
+    expect(formatListDay("2026-08-30", "2026-09-01")).toMatch(/30\/08$/);
+    expect(formatListDay("2026-09-02", "2026-09-01")).toMatch(/02\/09$/);
   });
 });

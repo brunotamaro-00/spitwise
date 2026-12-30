@@ -23,12 +23,12 @@ describe("StayEnvelopeBar", () => {
   });
 
   /** Pasados de pote, el relleno NO se pinta todo de rojo: el tramo que entraba
-   *  en el plan queda blanco y solo el exceso va en la rampa. Pintar todo decía
+   *  en el plan queda blanco y solo el exceso va en brick-soft. Pintar todo decía
    *  "te pasaste" pero escondía cuánto de lo gastado sobra. */
   it("separa lo que entraba en el plan del exceso", () => {
     const { container } = render(<StayEnvelopeBar spent={388} envelope={350} over={true} />);
     const white = container.querySelector<HTMLElement>(".bg-white");
-    const over = container.querySelector<HTMLElement>(".bg-heat-over");
+    const over = container.querySelector<HTMLElement>(".bg-brick-soft");
     expect(parseFloat(white!.style.width)).toBeCloseTo(90.21, 1); // 350 de 388
     expect(parseFloat(over!.style.left)).toBeCloseTo(90.21, 1);
     expect(parseFloat(over!.style.width)).toBeCloseTo(9.79, 1);

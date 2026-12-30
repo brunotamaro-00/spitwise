@@ -16,7 +16,7 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  md: "min-h-[50px] px-5 text-entry",
+  md: "min-h-[50px] px-5 text-base",
   sm: "min-h-[44px] px-4 text-sm",
 };
 
@@ -56,7 +56,7 @@ export default function Button({
       {...rest}
     >
       {loading && (
-        <Loader2 size={size === "sm" ? 14 : 16} className="animate-spin" aria-hidden="true" />
+        <Loader2 size={size === "sm" ? 14 : 18} className="animate-spin" aria-hidden="true" />
       )}
       {loading && loadingLabel != null ? loadingLabel : children}
     </button>

@@ -56,12 +56,12 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
           <>
             <p className={`mt-1 font-bold ${TEXT[level]}`}>
               {off == null ? (
-                "Terminan dentro del plan"
+                "Vas a terminar dentro del plan"
               ) : (
                 <>
-                  Terminan{" "}
+                  Vas a terminar{" "}
                   <span className="font-tabular">{formatUsd(off.amountUsd, "whole")}</span>{" "}
-                  {off.kind === "over" ? "arriba del techo" : "abajo del piso"}
+                  {off.kind === "over" ? "arriba del plan" : "abajo del plan"}
                 </>
               )}
             </p>
@@ -73,7 +73,7 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
                 value={parseMoney(p.projected_living_usd)}
                 level={level}
               />
-              <p className="mt-1.5 text-note text-ink-3">
+              <p className="mt-1.5 text-sm text-ink-3">
                 Plan de vivir del viaje <span className="font-tabular">{plan}</span>
               </p>
             </div>
@@ -81,7 +81,7 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
         ) : (
           <p className="mt-1.5 text-sm font-medium text-ink-2">
             {plan
-              ? "Todavía no hay ninguna ciudad cerrada: la proyección aparece cuando terminen la primera parada."
+              ? "Todavía no hay ninguna ciudad cerrada: la proyección aparece cuando termine la primera parada."
               : "Cargá planes por ciudad para poder proyectar el viaje."}
           </p>
         )}
@@ -89,7 +89,7 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
         {/* La cobertura va SIEMPRE debajo de la varianza: un presupuesto parcial
             comparado contra una proyección de noches completas es mentir. */}
         <p
-          className={`mt-3 text-note ${
+          className={`mt-3 text-sm ${
             cov.complete ? "text-ink-3" : "text-accent-amber-ink"
           }`}
         >

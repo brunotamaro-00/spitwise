@@ -34,7 +34,7 @@ export default function PlanHero({ plan, finished }: { plan: TripPlan; finished:
             Sin plan
           </p>
           <p className="mt-3 text-sm text-white/85">
-            Cargá un rango por día en cada ciudad y esta pantalla te dice si van bien.
+            Cargá un rango por día en cada ciudad y esta pantalla te dice si venís bien.
           </p>
         </>
       )}
@@ -62,7 +62,7 @@ export default function PlanHero({ plan, finished }: { plan: TripPlan; finished:
       )}
 
       {!cov.complete && plan.budget_nights > 0 && (
-        <p className="mt-3 text-note text-white/85">{cov.text}</p>
+        <p className="mt-3 text-sm text-white/85">{cov.text}</p>
       )}
     </Hero>
   );

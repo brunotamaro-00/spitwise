@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { ACCENT, CATEGORY_META, FALLBACK_SERIES, GRID, TICK } from "./chartTheme";
+import { PACE_BAR, CATEGORY_META, FALLBACK_SERIES } from "./chartTheme";
 
 // Relativo al root del proyecto (cwd de Vitest): import.meta.url acá no es file://.
 const css = readFileSync("src/index.css", "utf8");
@@ -16,10 +16,8 @@ const css = readFileSync("src/index.css", "utf8");
 const defined = [...css.matchAll(/--color-[\w-]+(?=\s*:)/g)].map((m) => m[0]);
 
 const values = [
-  ACCENT,
+  PACE_BAR,
   FALLBACK_SERIES,
-  GRID,
-  TICK.fill,
   ...Object.values(CATEGORY_META).flatMap((m) => [m.color, m.bg]),
 ];
 

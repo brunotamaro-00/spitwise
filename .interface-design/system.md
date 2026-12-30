@@ -13,7 +13,7 @@ tile del logo). Nada de grises fríos ni negros puros: hasta las sombras llevan 
 espresso. Firma de marca: la llama (`ui/Llama`). Aparece en login, vacíos, errores y al
 final de las listas; nunca al lado de un monto. El "trail" de puntitos queda solo en el logo.
 
-- **Tipografía**: Anton (display) solo para números grandes y `PageTitle`; Hanken
+- **Tipografía**: Anton (display) solo desde 24px: números grandes y `PageTitle`; Hanken
   Grotesk (variable) para todo lo demás. Cifras siempre con `font-tabular`.
 - **Color**: 60/30/10 — neutros cálidos dominan; brick es el único acento de acción;
   los 10 acentos categóricos (validados CVD a pares adyacentes con el validador de
@@ -52,7 +52,7 @@ final de las listas; nunca al lado de un monto. El "trail" de puntitos queda sol
 - **Tipos**: ver tokens `--text-*` en `@theme` (F1b de la auditoría 2026-08).
 - **Motion**: escala transitions.dev en `:root` (`--duration-*`, `--ease-*`,
   `--distance-*`, `--scale-*`, `--blur-*`) + espejo JS en `lib/motion.ts`. Los
-  springs van sin rebote y cerrar es más rápido que abrir (`SHEET_OPEN`/`SHEET_CLOSE`). Recharts y `setTimeout` derivan de la misma escala.
+  springs van sin rebote y cerrar es más rápido que abrir (`SHEET_OPEN`/`SHEET_CLOSE`). Los `setTimeout` derivan de la misma escala.
 - **Z-scale**: ver tokens `--z-*` (F1c) — nav < sidebar < banner < overlay/modal < toast. Todo lo
   sticky o fixed de arriba se apoya en `--banner-h` (lo mide `DemoBanner`).
 
@@ -93,13 +93,14 @@ final de las listas; nunca al lado de un monto. El "trail" de puntitos queda sol
 
 ## Medidas de referencia
 
-- `Button` md — min-h 50px · px-20px · radio full · text-entry/600 (+ `loading`/`loadingLabel`;
+- `Button` md — min-h 50px · px-20px · radio full · text-base/600 (+ `loading`/`loadingLabel`;
   `buttonClasses()` para links-CTA). `sm` — 44px · px-16px.
-- `Badge` md — px-8 py-2 text-meta/700 pill · sm — px-6 text-fine. Tonos neutral/teal/amber/brick
+- `Badge` md — px-8 py-2 text-meta/700 pill · sm — px-6 text-meta. Tonos neutral/teal/amber/brick
   (tinte suave + texto -ink; nunca rojo: informa, no alarma). `CountBadge` — h-5/h-4 sólido.
 - `SectionHeader` — text-lg/700, sin ícono, `hint`/`action` a la derecha; `as` fija h2/h3.
-- `Hero` — gradiente liso (texto blanco al 85% ≥ 4.5:1 en los tres pasos); padding lg
-  (p-6/7) o md (p-5); `HeroStats` para tres cifras de apoyo; `loading` = skeletons blancos sobre el gradiente.
+- `Hero` — `color-espresso` liso, sin degradado: lo oscuro se mira, lo ladrillo se toca. Padding lg
+  (p-6/7) o md (p-5); `HeroStats` para tres cifras de apoyo (centradas: Anton y, debajo, rótulo con su ícono en el mismo renglón) con `HeroSegments` arriba solo si reparte esas cifras; `loading` = skeletons blancos sobre el
+  espresso. Encima, la rampa `heat` no llega a 3:1: el exceso va en `brick-soft` (5,9:1).
 - Barra flotante — ítems de 48px; botón + de 60px al lado, nunca encima del contenido
   (en desktop queda fijo abajo a la derecha). Debajo de 360px solo la sección actual
   muestra su nombre.
@@ -108,8 +109,10 @@ final de las listas; nunca al lado de un monto. El "trail" de puntitos queda sol
 
 ## Escala tipográfica (tokens `--text-*`)
 
-`fine` y `meta` 12px (el mínimo de la app) · `xs` 12 y `sm` 14 (default Tailwind) ·
-`note` 13px · `entry` 15px · `wordmark` 1.8rem · `title` 1.9rem · `splash` 2.5rem.
+Cuatro tamaños de texto: `text-meta` 12 (el mínimo) · `text-sm` 14 · `text-base` 16 ·
+`text-lg` 18. Display: `wordmark` 1.8rem · `title` 1.9rem · `splash` 2.5rem. No hay 13 ni 15:
+un píxel de diferencia no se lee como jerarquía.
+Íconos: 14 · 18 · 20 · 24, siempre con trazo 2.
 Tracking: `display` −0.02em (Anton grande).
 El −0.035em del Wordmark es spec del logo (vive en Brand.tsx, no es token).
 **Al sumar un token `--text-*`/`--tracking-*`: registrarlo también en `lib/cn.ts`**
@@ -117,6 +120,10 @@ El −0.035em del Wordmark es spec del logo (vive en Brand.tsx, no es token).
 
 ## Anti-drift
 
+- Ritmo por ciudad: un solo color (espresso, nunca rojo) en cuatro opacidades según cuánto se pasó la ciudad
+  del promedio (`paceOpacity`: debajo, ±10%, hasta +50%, más). Hoy se marca con la etiqueta.
+- Gasto por categoría y Ritmo por ciudad se muestran enteros, sin plegar; las ciudades, de la
+  primera a la última.
 - Charts: `chartTheme.ts` referencia colores por `var(--color-*)`; los hex viven SOLO en
   `index.css`. `chartTheme.test.ts` falla si una referencia cuelga o si vuelve un hex.
 - Motion: springs de superficie = `SPRING_POP`/`SPRING_SLIDE`/`SHEET_*` (lib/motion.ts).
@@ -124,6 +131,13 @@ El −0.035em del Wordmark es spec del logo (vive en Brand.tsx, no es token).
 
 ## Registro de auditorías
 
+- **2026-12 (fases 3 y 4)**: aviso de confirmación en un renglón, Ritmo por ciudad sin Recharts,
+  desvíos en plata, voz en "vos", Hoy/Ayer, cuatro tamaños de texto y de
+  ícono, y entrada a la demo en un click.
+
+- **2026-12 (mejoras del sistema de diseño, fases 1 y 2)**: llama y wordmark corregidos (el
+  wordmark sale de `logo-claro.svg`, no del recorte del master), bandera de Inglaterra local,
+  "por confirmar" solo para lo que pide acción, un único "por día" del viaje y hero espresso.
 - **2026-12**: rediseño sutil inspirado en Botardo Expenses (solo estética). Mismos datos,
   cálculos y secciones; cambian superficies, navegación, orden del Dashboard y formulario.
 - **2026-08**: auditoría integral (plan `tranquil-stirring-stallman`). Baseline

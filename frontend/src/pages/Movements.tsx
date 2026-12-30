@@ -49,7 +49,7 @@ function FilterPill({ label, onRemove }: { label: string; onRemove: () => void }
     >
       <span className="flex items-center gap-1.5 rounded-full bg-brick-bg px-3 py-1.5 text-sm font-semibold text-brick-ink transition-colors group-hover:bg-brick-border">
         {label}
-        <X size={14} strokeWidth={2.25} aria-hidden="true" />
+        <X size={14} strokeWidth={2} aria-hidden="true" />
       </span>
     </button>
   );
@@ -164,6 +164,8 @@ export default function Movements() {
   const totals = useMemo(() => {
     let visible = 0;
     let mine = 0;
+    // "Por confirmar" queda reservado para el aviso y el badge (lo que ya pide
+    // una acción); acá entran todas las reservas futuras y se nombran distinto.
     // Lo pendiente/por confirmar SÍ cuenta en estos totales pero NO en el
     // balance (compute_balance lo excluye). Sin desglosarlo, la diferencia entre
     // las dos cifras no tiene explicación visible en ningún lado de la app.
@@ -221,7 +223,7 @@ export default function Movements() {
       {/* Búsqueda siempre a mano; el resto de los filtros viven en el sheet. */}
       <div className="relative mb-3">
         <Search
-          size={16}
+          size={18}
           strokeWidth={2}
           aria-hidden="true"
           className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-3"
@@ -240,7 +242,7 @@ export default function Movements() {
             onClick={() => setF({ ...f, q: "" })}
             className="animate-fade-in absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:text-ink focus-ring"
           >
-            <X size={16} strokeWidth={2} aria-hidden="true" />
+            <X size={18} strokeWidth={2} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -249,7 +251,7 @@ export default function Movements() {
       {(f.onlyMine || f.city || f.categoryId || f.from || f.to) && (
         <div className="mb-2 flex flex-wrap items-center gap-x-1.5">
           {f.onlyMine && (
-            <FilterPill label="Solo míos" onRemove={() => setF({ ...f, onlyMine: false })} />
+            <FilterPill label="Solo tu parte" onRemove={() => setF({ ...f, onlyMine: false })} />
           )}
           {f.categoryId && (
             <FilterPill
@@ -291,7 +293,7 @@ export default function Movements() {
       {!isLoading && data.length > 0 && (
         <div aria-live="polite" className="mb-2 px-1">
           <div className="flex items-end justify-between gap-4">
-            <p className="text-note text-ink-3">
+            <p className="text-sm text-ink-3">
               {filtered.length === data.length
                 ? `${data.length} movimientos`
                 : `${filtered.length} de ${data.length} movimientos`}
@@ -299,7 +301,7 @@ export default function Movements() {
                 {formatUsd(String(totals.visible))}
               </span>
             </p>
-            <p className="text-right text-note text-ink-3">
+            <p className="text-right text-sm text-ink-3">
               Tu parte
               <span className="block font-tabular text-lg font-bold leading-tight text-brick-ink">
                 {formatUsd(String(totals.mine))}
@@ -307,9 +309,12 @@ export default function Movements() {
             </p>
           </div>
           {totals.unsettledCount > 0 && (
-            <p className="mt-1 text-note text-ink-3">
+            <p className="mt-1 text-sm text-ink-3">
               Incluye {totals.unsettledCount}{" "}
-              {totals.unsettledCount === 1 ? "gasto por confirmar" : "gastos por confirmar"}:{" "}
+              {totals.unsettledCount === 1
+                ? "gasto reservado que todavía no se pagó"
+                : "gastos reservados que todavía no se pagaron"}
+              :{" "}
               <span className="font-tabular font-semibold">{formatUsd(String(totals.unsettled))}</span>
             </p>
           )}

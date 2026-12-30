@@ -1,5 +1,6 @@
 import DayHeader from "@/components/DayHeader";
 import MovementRow from "@/components/MovementRow";
+import { useTripToday } from "@/lib/useTripToday";
 import type { DayGroup } from "@/lib/groupByDay";
 import type { Category, Movement } from "@/types";
 
@@ -20,11 +21,12 @@ export default function MovementDays({
   onEdit: (m: Movement) => void;
   onDelete: (m: Movement) => void;
 }) {
+  const today = useTripToday();
   return (
     <div className="flex flex-col gap-3">
       {groups.map((g) => (
         <section key={g.date}>
-          <DayHeader as={headingAs} date={g.date} totalUsd={totalOf(g)} />
+          <DayHeader as={headingAs} date={g.date} today={today} totalUsd={totalOf(g)} />
           <div className="list-surface">
             {g.items.map((m) => (
               <MovementRow

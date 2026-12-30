@@ -47,7 +47,7 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
         <p className="line-clamp-2 break-words font-semibold leading-snug text-ink">
           {mv.description || (isSettlement ? "Pago (saldo)" : "Sin descripción")}
         </p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-note text-ink-3">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-3">
           {status && <span className="font-semibold text-accent-amber-ink">{status}</span>}
           {mv.city_name && (
             <span className="inline-flex min-w-0 items-center gap-1">
@@ -70,10 +70,10 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
           )}
         </p>
         {isPart ? (
-          <p className="mt-0.5 font-tabular text-note text-ink-3">de {formatUsd(mv.amount_usd)}</p>
+          <p className="mt-0.5 font-tabular text-sm text-ink-3">de {formatUsd(mv.amount_usd)}</p>
         ) : (
           mv.currency !== "USD" && (
-            <p className="mt-0.5 font-tabular text-note text-ink-3">
+            <p className="mt-0.5 font-tabular text-sm text-ink-3">
               {mv.currency} {formatAmount(String(netAmount(mv)))}
             </p>
           )
@@ -104,14 +104,14 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
             className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
             onClick={() => onEdit?.(mv)}
           >
-            <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Pencil size={14} strokeWidth={2} aria-hidden="true" />
           </button>
           <button
             aria-label={`Borrar ${mv.description || "movimiento"}`}
             className="focus-ring-danger flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-danger-bg hover:text-danger"
             onClick={() => onDelete?.(mv)}
           >
-            <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
       )}

@@ -50,13 +50,13 @@ export default function MovementFiltersSheet({
       <div className="flex flex-col gap-5 pb-4">
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 p-4">
           <div>
-            <p className="text-sm font-semibold text-ink">Solo movimientos míos</p>
-            <p className="mt-0.5 text-note text-ink-3">Oculta lo que no te involucra</p>
+            <p className="text-sm font-semibold text-ink">Solo lo que te toca</p>
+            <p className="mt-0.5 text-sm text-ink-3">Oculta lo que no te involucra</p>
           </div>
           <Switch
             checked={filters.onlyMine}
             onChange={(v) => onChange({ onlyMine: v })}
-            label="Solo movimientos míos"
+            label="Solo lo que te toca"
           />
         </div>
 
@@ -81,7 +81,7 @@ export default function MovementFiltersSheet({
                       borderColor: categoryColor(c.name),
                     } : undefined}
                   >
-                    <Icon size={15} strokeWidth={2} aria-hidden="true" />
+                    <Icon size={14} strokeWidth={2} aria-hidden="true" />
                     {c.name}
                   </motion.button>
                 );
@@ -107,7 +107,7 @@ export default function MovementFiltersSheet({
                     className={`${chipBase} ${active ? "border-brick bg-brick-bg text-brick-ink" : chipIdle}`}
                   >
                     {isNone
-                      ? <MapPinOff size={15} strokeWidth={2} aria-hidden="true" />
+                      ? <MapPinOff size={14} strokeWidth={2} aria-hidden="true" />
                       : c.flag && <Flag flag={c.flag} className="text-sm leading-none" />}
                     {isNone ? NO_CITY_LABEL : c.name}
                   </motion.button>

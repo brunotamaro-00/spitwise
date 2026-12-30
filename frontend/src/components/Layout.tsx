@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CloudOff, LayoutDashboard, ListOrdered, Map, Plus, RefreshCw, Target } from "lucide-react";
+import { CloudOff, House, ListOrdered, Map, Plus, RefreshCw, Target } from "lucide-react";
 import { motion } from "motion/react";
 import { useLayoutEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
@@ -16,7 +16,7 @@ import { useOnline } from "@/lib/useOnline";
 import { usePullToRefresh } from "@/lib/usePullToRefresh";
 
 const TABS = [
-  { to: "/", label: "Dashboard", Icon: LayoutDashboard },
+  { to: "/", label: "Inicio", Icon: House },
   { to: "/presupuesto", label: "Presupuesto", Icon: Target },
   { to: "/ciudades", label: "Ciudades", Icon: Map },
   { to: "/movimientos", label: "Movimientos", Icon: ListOrdered },
@@ -52,7 +52,7 @@ export default function Layout() {
       transition={SPRING_SLIDE}
       className={`focus-ring h-[3.75rem] w-[3.75rem] shrink-0 cursor-pointer items-center justify-center rounded-full bg-brick text-white transition-colors hover:bg-brick-hover soft-float ${className}`}
     >
-      <Plus size={26} strokeWidth={2.25} aria-hidden="true" />
+      <Plus size={24} strokeWidth={2} aria-hidden="true" />
     </motion.button>
   );
 
@@ -71,7 +71,7 @@ export default function Layout() {
         <NavLink
           to="/"
           end
-          aria-label="Ir al dashboard"
+          aria-label="Ir al inicio"
           className="flex items-center gap-3 rounded-lg px-2 transition-opacity hover:opacity-80 focus-ring"
         >
           <img src="/brand/mark-tile-192.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 object-contain drop-shadow-sm" />
@@ -94,18 +94,14 @@ export default function Layout() {
                 }`
               }
             >
-              {({ isActive }) => (
-                <>
-                  <Icon size={20} strokeWidth={isActive ? 2.25 : 1.75} aria-hidden="true" />
-                  {label}
-                  {to === "/movimientos" && confirmCount > 0 && (
-                    <CountBadge
-                      count={confirmCount}
-                      className="ml-auto"
-                      aria-label={`${confirmCount} por confirmar`}
-                    />
-                  )}
-                </>
+              <Icon size={20} strokeWidth={2} aria-hidden="true" />
+              {label}
+              {to === "/movimientos" && confirmCount > 0 && (
+                <CountBadge
+                  count={confirmCount}
+                  className="ml-auto"
+                  aria-label={`${confirmCount} por confirmar`}
+                />
               )}
             </NavLink>
           ))}
@@ -118,7 +114,7 @@ export default function Layout() {
         {!online && (
           <div
             role="status"
-            className="flex items-center justify-center gap-2 bg-espresso px-4 py-1.5 text-xs font-semibold text-espresso-ink"
+            className="flex items-center justify-center gap-2 bg-espresso px-4 py-1.5 text-meta font-semibold text-espresso-ink"
           >
             <CloudOff size={14} strokeWidth={2} aria-hidden="true" />
             Sin conexión. Son los últimos datos guardados.
@@ -187,7 +183,7 @@ export default function Layout() {
                     />
                   )}
                   <span className="relative">
-                    <Icon size={21} strokeWidth={isActive ? 2.25 : 1.75} aria-hidden="true" />
+                    <Icon size={20} strokeWidth={2} aria-hidden="true" />
                     {to === "/movimientos" && confirmCount > 0 && (
                       <CountBadge
                         count={confirmCount}

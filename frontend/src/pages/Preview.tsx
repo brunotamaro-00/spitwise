@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 
 import BandBadge from "@/components/BandBadge";
@@ -12,7 +13,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import { Field, Input, Select } from "@/components/ui/Field";
-import Hero, { HeroStats } from "@/components/ui/Hero";
+import Hero, { HeroSegments, HeroStats } from "@/components/ui/Hero";
 import Llama, { ListEnd } from "@/components/ui/Llama";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Segmented from "@/components/ui/Segmented";
@@ -98,9 +99,9 @@ export default function Preview() {
             <Badge tone="brick" size="sm">Hoy</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <BandBadge position="under" edgeDeltaPct={null} />
-            <BandBadge position="in" edgeDeltaPct={null} />
-            <BandBadge position="over" edgeDeltaPct={9} />
+            <BandBadge position="under" min="40" max="60" value="30" />
+            <BandBadge position="in" min="40" max="60" value="45" />
+            <BandBadge position="over" min="40" max="60" value="128" />
             <DeltaBadge pct={40} />
             <DeltaBadge pct={-22} compact />
             <DeltaBadge pct={4} />
@@ -145,15 +146,21 @@ export default function Preview() {
       </Section>
 
       <Section title="Hero — normal / loading">
-        <Hero eyebrow="Mis gastos en todo el viaje">
+        <Hero eyebrow="Tu gasto en todo el viaje">
           <p className="mt-2 font-display text-6xl leading-none tracking-display font-tabular">
             USD 9.447
           </p>
           <p className="mt-3 text-sm text-white/85">207 movimientos</p>
+          <div className="mt-5">
+            <HeroSegments label="Dormir y vivir" segments={[
+              { key: "a", weight: 48, className: "bg-white" },
+              { key: "b", weight: 72, className: "bg-brick-soft" },
+            ]} />
+          </div>
           <HeroStats items={[
-            { label: "Por día", value: "USD 120", badge: <DeltaBadge pct={12} /> },
-            { label: "Dormir por noche", value: "USD 48" },
-            { label: "Vivir por día", value: "USD 72" },
+            { label: "Por día", Icon: CalendarDays, unit: "USD", value: "120" },
+            { label: "Dormir", dot: "bg-white", unit: "USD", value: "48" },
+            { label: "Vivir", dot: "bg-brick-soft", unit: "USD", value: "72" },
           ]} />
         </Hero>
         <Hero eyebrow="Cargando" loading>
@@ -188,8 +195,8 @@ export default function Preview() {
             onChange={setSplit}
           />
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-ink">Solo mis gastos</span>
-            <Switch checked={onlyMine} onChange={setOnlyMine} label="Solo mis gastos" />
+            <span className="text-sm font-semibold text-ink">Solo lo que te toca</span>
+            <Switch checked={onlyMine} onChange={setOnlyMine} label="Solo lo que te toca" />
           </div>
         </Card>
       </Section>

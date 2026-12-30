@@ -34,7 +34,7 @@ export default function DateField({
         aria-hidden="true"
         className="flex min-h-[50px] w-full min-w-0 items-center gap-2 rounded-xl bg-surface-2 px-4 text-base font-medium"
       >
-        <Calendar size={15} strokeWidth={2} className="shrink-0 text-ink-3" />
+        <Calendar size={14} strokeWidth={2} className="shrink-0 text-ink-3" />
         {value ? (
           <span className="truncate font-tabular text-ink">{display(value)}</span>
         ) : (

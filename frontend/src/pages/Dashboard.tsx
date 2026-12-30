@@ -81,7 +81,7 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Dashboard" brand />
+      <PageHeader title="Inicio" brand />
 
       {/* Hero del viaje: el gasto total manda; el balance es secundario. */}
       <div className="animate-rise-in stagger-1">
@@ -94,7 +94,7 @@ export default function Dashboard() {
             />
           </Card>
           ) : (
-          <Hero eyebrow="Mis gastos en todo el viaje">
+          <Hero eyebrow="Tu gasto en todo el viaje">
             <p className="mt-2 font-display text-6xl leading-none tracking-display font-tabular lg:text-7xl">
               <AnimatedUsd value={summary.data!.total_usd} />
             </p>
@@ -112,8 +112,12 @@ export default function Dashboard() {
             {/* El total incluye reservas futuras; el balance de abajo no. Sin
                 decirlo, la diferencia entre las dos cifras no se explica. */}
             {unsettled.count > 0 && (
-              <p className="mt-4 border-t border-white/20 pt-3 text-note text-white/85">
-                Incluye {unsettled.count} {unsettled.count === 1 ? "gasto" : "gastos"} por confirmar:{" "}
+              <p className="mt-4 border-t border-white/20 pt-3 text-sm text-white/85">
+                Incluye {unsettled.count}{" "}
+                {unsettled.count === 1
+                  ? "gasto reservado que todavía no se pagó"
+                  : "gastos reservados que todavía no se pagaron"}
+                :{" "}
                 <span className="font-tabular font-semibold text-white">{formatUsd(String(unsettled.usd))}</span>
               </p>
             )}
@@ -166,7 +170,7 @@ export default function Dashboard() {
                   className="flex min-h-11 items-center gap-1 rounded-full text-sm font-semibold text-brick-ink transition-colors hover:text-brick-press focus-ring"
                 >
                   Ver todos
-                  <ArrowRight size={13} strokeWidth={2.25} aria-hidden="true" />
+                  <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
                 </Link>
               }
             >

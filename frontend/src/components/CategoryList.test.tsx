@@ -16,9 +16,17 @@ const show = (linkFor?: (id: number) => string) =>
 describe("CategoryList", () => {
   it("muestra el monto y la parte del total de cada categoría", () => {
     show();
-    expect(screen.getByText("USD 75,00")).toBeTruthy();
+    expect(screen.getByText("USD 75")).toBeTruthy();
     expect(screen.getByText("75%")).toBeTruthy();
     expect(screen.getByText("25%")).toBeTruthy();
+  });
+
+  it("muestra todas, sin plegar", () => {
+    const many = Array.from({ length: 11 }, (_, i) => ({
+      category_id: i + 1, name: `Cat ${i + 1}`, icon: null, total_usd: "10.00",
+    }));
+    render(<MemoryRouter><CategoryList data={many} /></MemoryRouter>);
+    expect(screen.getAllByRole("listitem")).toHaveLength(11);
   });
 
   it("cada categoría abre sus movimientos; sin categoría no tiene adónde ir", () => {

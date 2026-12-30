@@ -85,6 +85,21 @@ export function formatDayHeader(iso: string): string {
   return `${weekday} ${formatShortDate(iso)}`;
 }
 
+/** Día siguiente a una fecha pura YYYY-MM-DD, en la misma escala (sin husos). */
+export function nextDay(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
+/** Encabezado de día de una lista: "Hoy", "Ayer" o "Vie 06/08". `today` es la
+ *  fecha del viaje (`useTripToday`), no la del teléfono: en la demo el reloj
+ *  está congelado y el del dispositivo nunca coincidiría. */
+export function formatListDay(iso: string, today: string): string {
+  if (iso === today) return "Hoy";
+  if (nextDay(iso) === today) return "Ayer";
+  return capitalize(formatDayHeader(iso));
+}
+
 /** Filtra la entrada de un campo de monto: solo dígitos, coma y punto.
  *  Impide tipear letras u otros símbolos, y limita a 2 decimales después de
  *  la coma (el separador decimal inequívoco en es-AR). */

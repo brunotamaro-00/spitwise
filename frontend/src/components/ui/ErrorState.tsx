@@ -23,7 +23,7 @@ export default function ErrorState({
         description={description}
         action={onRetry && (
           <Button variant="secondary" size="sm" onClick={onRetry}>
-            <RefreshCw size={16} strokeWidth={2} aria-hidden="true" />
+            <RefreshCw size={18} strokeWidth={2} aria-hidden="true" />
             Reintentar
           </Button>
         )}

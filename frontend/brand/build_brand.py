@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Genera la librería de marca Spitwise desde el logo master.
 
-Todo se deriva de `source/logo-master.png` (llama espresso en tile redondeado
-+ wordmark). Reproducible: `python3 build_brand.py`.
+La llama y el tile salen de `source/logo-master.png`; el wordmark, de
+`source/wordmark.png` (rasterizado de `public/brand/logo-claro.svg`). Reproducible: `python3 build_brand.py`.
 
 Salidas:
   public/brand/*      -> variantes para la app y la guía de marca
@@ -244,17 +244,19 @@ save(compose_tile(512, target_h=0.82, shift_x=-0.05, rounded=False), "icon-512.p
 save(compose_tile(192, target_h=0.72, shift_x=-0.04, rounded=False), "icon-maskable-192.png", root=PUB)
 save(compose_tile(512, target_h=0.72, shift_x=-0.04, rounded=False), "icon-maskable-512.png", root=PUB)
 
-# --- Wordmark transparente (crop del master, crema -> alpha) -------------
+# --- Wordmark ------------------------------------------------------------
+# NO se recorta del master: ese recorte perdía los puntos de las íes y rellenaba
+# las letras huecas. Sale de los trazos (public/brand/logo-claro.svg);
+# source/wordmark.png es ese SVG rasterizado a 1600 px, porque Pillow no lee SVG.
 print("wordmark / lockups / og …")
-wm_top, wm_bot = bands[1]
-WB = (140, max(0, wm_top - 10), 920, min(H, wm_bot + 10))
-wm_crop = master.crop(WB)
-wa = np.array(wm_crop)
-wm_bg = flood_from_border(dist(wa, CREAM) < 30)
-wm_img = wm_crop.convert("RGBA")
-wm_img.putalpha(alpha_smooth(~wm_bg))
-wm_img = wm_img.crop(bbox_of(~wm_bg, pad=6, shape=wm_bg.shape))
-save(wm_img, "wordmark.png")
+wm_src = Image.open(os.path.join(HERE, "source", "wordmark.png")).convert("RGBA")
+
+
+def wordmark(width: int) -> Image.Image:
+    return wm_src.resize((width, round(wm_src.height * width / wm_src.width)), Image.LANCZOS)
+
+
+save(wordmark(1200), "wordmark.png")
 
 # lockup horizontal: mark-tile + wordmark sobre crema
 def lockup_horizontal():
@@ -262,8 +264,7 @@ def lockup_horizontal():
     gap = 48
     th = 200  # alto del mark
     tile = resized(mark_tile, th)
-    wscale = (th * 0.42) / wm_img.size[1]
-    wm = wm_img.resize((int(wm_img.size[0] * wscale), int(wm_img.size[1] * wscale)), Image.LANCZOS)
+    wm = wordmark(int(th * 2.5))
     w = pad + th + gap + wm.size[0] + pad
     h = pad + th + pad
     canvas = Image.new("RGBA", (w, h), (*CREAM, 255))
@@ -276,8 +277,7 @@ def lockup_vertical():
     gap = 40
     th = 260
     tile = resized(mark_tile, th)
-    wscale = (th * 0.34) / wm_img.size[1]
-    wm = wm_img.resize((int(wm_img.size[0] * wscale), int(wm_img.size[1] * wscale)), Image.LANCZOS)
+    wm = wordmark(int(th * 2.04))
     w = pad + max(th, wm.size[0]) + pad
     h = pad + th + gap + wm.size[1] + pad
     canvas = Image.new("RGBA", (w, h), (*CREAM, 255))

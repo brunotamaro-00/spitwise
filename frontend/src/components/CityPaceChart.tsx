@@ -1,185 +1,95 @@
-import {
-  Bar,
-  BarChart,
-  Cell,
-  LabelList,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Link } from "react-router-dom";
 
+import Flag from "@/components/Flag";
+import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import SectionHeader from "@/components/ui/SectionHeader";
-import { formatAmount, formatUsd, parseMoney } from "@/lib/format";
-import { DURATION } from "@/lib/motion";
-import { ACCENT, FALLBACK_SERIES, TICK } from "@/lib/chartTheme";
-import DeltaBadge from "@/components/DeltaBadge";
+import { PACE_BAR } from "@/lib/chartTheme";
+import { formatUsd, parseMoney } from "@/lib/format";
 import type { CityPace, TripBlock } from "@/types";
 
-type Row = {
-  name: string;
-  perDay: number;
-  perDayStr: string;
-  nights: number;
-  status: CityPace["status"];
-  delta: number | null;
-};
-
-function PaceTooltip({ active, payload }: { active?: boolean; payload?: { payload: Row }[] }) {
-  if (!active || !payload?.length) return null;
-  const r = payload[0].payload;
-  return (
-    <div className="rounded-xl bg-surface px-3 py-2 soft-float">
-      <div className="text-sm font-semibold text-ink">{r.name}</div>
-      <div className="mt-0.5 font-tabular text-sm text-ink-2">
-        {formatUsd(r.perDayStr)} por día, {r.nights} noche{r.nights === 1 ? "" : "s"}
-      </div>
-      <div className="mt-1">
-        {r.status === "future" ? (
-          <span className="text-meta font-medium text-ink-3">Reservado</span>
-        ) : (
-          <DeltaBadge pct={r.delta} />
-        )}
-      </div>
-    </div>
-  );
+/** Cuatro pasos contra el promedio: por debajo, parecida (±10%, el mismo margen
+ *  neutro que `DeltaBadge`), pasada y muy pasada (más de 50%). */
+export function paceOpacity(perDay: number, avg: number): number {
+  const ratio = avg > 0 ? perDay / avg : 1;
+  if (ratio < 0.9) return 0.25;
+  if (ratio <= 1.1) return 0.4;
+  if (ratio <= 1.5) return 0.6;
+  return 0.85;
 }
 
-function truncate(s: string, n: number): string {
-  return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;
-}
-
-/** Tick del eje en <text> plano: el <Text> de Recharts envuelve por palabra
- *  cuando le pasás width, y "Edimburgo (tránsito)" se partía en dos renglones
- *  desalineados del resto. Acá el corte es siempre con "…" y en un renglón. */
-function CityTick({
-  x,
-  y,
-  payload,
-  fontSize,
-}: {
-  x?: number;
-  y?: number;
-  payload?: { value: string };
-  fontSize: number;
-}) {
-  return (
-    <text x={x} y={y} dy={4} textAnchor="end" fill={TICK.fill} fontSize={fontSize}>
-      {truncate(String(payload?.value ?? ""), 14)}
-    </text>
-  );
-}
-
-/** $/día por ciudad en orden de itinerario, comparable de verdad: alojamiento
- *  prorrateado por noches. Ciudades futuras (solo reservas) van apagadas y sin
- *  delta; la línea punteada es el promedio del viaje. El estado nunca se
- *  codifica solo con color: lo repiten el tooltip ("reservado") y el sufijo
- *  "· hoy" de la parada en curso. */
-export default function CityPaceChart({
-  cities,
-  trip,
-  title = "Ritmo por ciudad",
-}: {
+/** Cuánto gastás por día en cada ciudad visitada, de la primera a la última y con
+ *  el alojamiento prorrateado por noches. Las que no empezaron no aparecen: una
+ *  reserva no es un ritmo de gasto.
+ *
+ *  Los montos van en su columna y ninguna línea los cruza; la única marca de la
+ *  barra es tu promedio. El color es uno solo y cambia la opacidad según cuánto
+ *  se pasó la ciudad de ese promedio (`paceOpacity`); hoy se marca con la
+ *  etiqueta, no con otro color. */
+export default function CityPaceChart({ cities, trip }: {
   cities: CityPace[];
   trip: TripBlock;
-  title?: string;
 }) {
-  const rows: Row[] = cities
-    .filter((c) => c.per_day_usd != null && (c.movement_count > 0 || c.status !== "future"))
-    .map((c) => ({
-      name: c.status === "current" ? `${c.city_name} · hoy` : c.city_name,
-      perDay: parseMoney(c.per_day_usd!),
-      perDayStr: c.per_day_usd!,
-      nights: c.nights,
-      status: c.status,
-      delta: c.delta_vs_trip_pct,
-    }))
-    .filter((r) => r.perDay > 0);
-  if (rows.length === 0) return null;
+  const visited = cities.filter(
+    (c) => c.status !== "future" && c.per_day_usd != null && parseMoney(c.per_day_usd) > 0,
+  );
+  if (visited.length === 0) return null;
 
   const avg = trip.avg_per_day_usd ? parseMoney(trip.avg_per_day_usd) : 0;
-  const showAvg = trip.status !== "not_started" && avg > 0;
-  // Dominio explícito y compartido: con XAxis oculto, Recharts le inventaba a
-  // las barras un dominio distinto del que usaba el ReferenceLine (barras
-  // diminutas, promedio fuera de escala). Fijarlo alinea barras y línea.
-  const domainMax = Math.max(...rows.map((r) => r.perDay), showAvg ? avg : 0) * 1.02;
+  const max = Math.max(avg, ...visited.map((c) => parseMoney(c.per_day_usd!)));
 
   return (
-    <Card className="flex h-full flex-col p-5">
+    <Card className="flex h-full flex-col px-3 pb-3 pt-5">
       <SectionHeader
-        className="mb-4"
-        hint={
-          showAvg ? (
-            <>
-              Promedio <span className="font-tabular font-semibold">{formatUsd(trip.avg_per_day_usd!)}</span> por día
-            </>
-          ) : undefined
-        }
+        className="mb-2 px-2"
+        hint={avg > 0 ? (
+          <>
+            Tu promedio <span className="font-tabular font-semibold">{formatUsd(String(avg), "whole")}</span>
+          </>
+        ) : undefined}
       >
-        {title}
+        Ritmo por ciudad
       </SectionHeader>
-      {/* relative + hijo absoluto: el 100% del ResponsiveContainer necesita una
-          altura definida; min-height sola no la da y el chart colapsa a 0. */}
-      <div
-        className="relative flex-1"
-        style={{ minHeight: Math.max(rows.length * 30, 200) }}
-        role="img"
-        aria-label={`${title}: promedio por día por ciudad, en orden de itinerario`}
-      >
-        <div className="absolute inset-0 flex items-center">
-          <div className="h-full w-full" style={{ maxHeight: rows.length * 64 + 12 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={rows}
-                layout="vertical"
-                margin={{ top: 4, right: 70, bottom: 0, left: 4 }}
-                barCategoryGap={rows.length > 8 ? "18%" : "28%"}
+      <ul>
+        {visited.map((c) => {
+          const perDay = parseMoney(c.per_day_usd!);
+          const current = c.status === "current";
+          return (
+            <li key={c.stop_slug}>
+              <Link
+                to={`/ciudades?c=${encodeURIComponent(c.stop_slug)}`}
+                className="block min-h-14 rounded-2xl px-2 py-2 transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-ring-inset"
               >
-                {/* Oculto por estilo, NO con `hide`: con `hide` Recharts no
-                    registra el eje y el ReferenceLine cae en otra escala. */}
-                <XAxis
-                  type="number"
-                  domain={[0, domainMax]}
-                  axisLine={false}
-                  tickLine={false}
-                  tick={false}
-                  height={0}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  tick={<CityTick fontSize={12} />}
-                  tickLine={false}
-                  axisLine={false}
-                  width={96}
-                  interval={0}
-                />
-                <Tooltip cursor={{ fill: "var(--color-surface-2)", opacity: 0.5 }} content={<PaceTooltip />} />
-                {showAvg && (
-                  <ReferenceLine x={avg} stroke={FALLBACK_SERIES} strokeDasharray="4 4" />
-                )}
-                <Bar dataKey="perDay" radius={[6, 6, 6, 6]} maxBarSize={26} animationDuration={DURATION.verySlow * 1000}>
-                  {rows.map((r) => (
-                    <Cell
-                      key={r.name}
-                      fill={r.status === "future" ? FALLBACK_SERIES : ACCENT}
-                      opacity={r.status === "future" ? 0.45 : 1}
+                <span className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-1.5 font-semibold text-ink">
+                    {c.country_flag && <Flag flag={c.country_flag} className="text-sm" />}
+                    <span className="min-w-0 truncate">{c.city_name}</span>
+                    {current && <Badge tone="brick" size="sm" className="shrink-0">Hoy</Badge>}
+                  </span>
+                  <span className="shrink-0 font-tabular font-semibold text-ink">
+                    {formatUsd(c.per_day_usd!, "whole")}
+                    <span className="text-sm font-medium text-ink-3"> por día</span>
+                  </span>
+                </span>
+                <span className="relative mt-2 flex h-1.5 items-center" aria-hidden="true">
+                  <span className="h-full w-full overflow-hidden rounded-full bg-surface-2">
+                    <span
+                      className="block h-full rounded-full"
+                      style={{ width: `${(perDay / max) * 100}%`, background: PACE_BAR, opacity: paceOpacity(perDay, avg) }}
                     />
-                  ))}
-                  <LabelList
-                    dataKey="perDayStr"
-                    position="right"
-                    formatter={(v: unknown) => formatAmount(String(v))}
-                    style={{ fill: "var(--color-ink-2)", fontSize: 12, fontWeight: 700 }}
-                  />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
+                  </span>
+                  {avg > 0 && (
+                    <span
+                      className="absolute h-3.5 w-0.5 rounded-full bg-ink ring-1 ring-surface"
+                      style={{ left: `calc(${(avg / max) * 100}% - 1px)` }}
+                    />
+                  )}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }

@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { isAuthenticated } from "@/api/auth";
 import DemoBanner from "@/components/DemoBanner";
-import DemoIntro from "@/components/DemoIntro";
 import Layout from "@/components/Layout";
 import { ToastProvider } from "@/components/ui/Toast";
 import Budget from "@/pages/Budget";
@@ -21,7 +20,6 @@ export default function App() {
   return (
     <ToastProvider>
       <DemoBanner />
-      <DemoIntro />
       <Routes>
         <Route path="/login" element={<Login />} />
         {/* Kitchen-sink del sistema de diseño: solo en dev, sin auth ni Layout

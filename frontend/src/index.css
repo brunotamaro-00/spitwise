@@ -148,23 +148,12 @@
   --font-display: "Anton", sans-serif;
   --font-sans: "Hanken Grotesk", system-ui, sans-serif;
 
-  /* ── Escala tipográfica del ledger ──────────────────────────────────────
-     Micro-escala UI (complementa la default de Tailwind: xs=12 y sm=14 siguen
-     vigentes). Nombres por rol en el ledger, no por tamaño — el token test de
-     interface-design: leer los tokens debería evocar ESTE producto.
-       fine  = la letra chica (sellos, sufijos, badges de conteo)
-       meta  = metadata de un movimiento/card (el caballo de batalla)
-       note  = notas y subtítulos
-       entry = cuerpo de una entrada: controles, botones, mensajes
-     Display (Anton): wordmark en los shells, título de página, splash del login. */
-  --text-fine: 0.75rem;               /* 12px: el mínimo de la app */
-  --text-fine--line-height: 1.5;
-  --text-meta: 0.75rem;               /* 12px */
+  /* ── Escala tipográfica ─────────────────────────────────────────────────
+     Cuatro tamaños de texto: 12 (`meta`, el mínimo), 14 (`text-sm`), 16
+     (`text-base`) y 18 (`text-lg`). Anton va desde 24 px: más chica se empasta.
+     Display: wordmark en los shells, título de página, splash del login. */
+  --text-meta: 0.75rem;
   --text-meta--line-height: 1.5;
-  --text-note: 0.8125rem;             /* 13px */
-  --text-note--line-height: 1.5;
-  --text-entry: 0.9375rem;            /* 15px */
-  --text-entry--line-height: 1.5;
   --text-wordmark: 1.8rem;
   --text-wordmark--line-height: 1;
   --text-title: 1.9rem;
@@ -226,9 +215,6 @@
   --z-toast: 50;
 
 
-  /* Los tres pasos dan >= 4.5:1 con blanco al 85%, que es el texto chico del
-     hero. El dorado #A67F2A de antes daba 3.7:1 con blanco puro. */
-  --gradient-hero: linear-gradient(135deg, #B83D22 0%, #A2431C 50%, #85601C 100%);
   --gradient-plum: linear-gradient(135deg, #8E3D88 0%, #5C2A70 100%);
   /* Espresso: profundidad cálida para paneles de marca oscuros. */
   --gradient-espresso: linear-gradient(160deg, #3E2818 0%, #2C1B0E 100%);
@@ -354,7 +340,6 @@ body {
     outline-offset: 2px;
   }
 
-  .hero-gradient { background-image: var(--gradient-hero); }
   .plum-gradient { background-image: var(--gradient-plum); }
 
   /* Superficie de marca oscura (eco del tile del logo). */

@@ -11,6 +11,7 @@ import { getPace } from "@/api/dashboard";
 import { deleteMovement } from "@/api/movements";
 import AddMovementDialog from "@/components/AddMovementDialog";
 import CategoryList from "@/components/CategoryList";
+import { CityStats, TripStats } from "@/components/CityHeroStats";
 import DeltaBadge from "@/components/DeltaBadge";
 import Flag from "@/components/Flag";
 import MovementDays from "@/components/MovementDays";
@@ -22,7 +23,7 @@ import Card from "@/components/ui/Card";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
-import Hero, { HeroStats } from "@/components/ui/Hero";
+import Hero from "@/components/ui/Hero";
 import { ListEnd } from "@/components/ui/Llama";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Skeleton from "@/components/ui/Skeleton";
@@ -207,7 +208,7 @@ export default function Cities() {
             }`}
           >
             <span className="text-sm font-bold">Todo el viaje</span>
-            <span className={`font-display text-lg leading-none font-tabular ${selected.length === 0 ? "text-white" : "text-ink"}`}>
+            <span className={`text-base font-bold leading-tight font-tabular ${selected.length === 0 ? "text-white" : "text-ink"}`}>
               {pace?.trip.avg_per_day_usd ? `${formatUsd(pace.trip.avg_per_day_usd, "whole")}/día` : "—"}
             </span>
             <span className={`text-meta font-medium ${selected.length === 0 ? "text-white/85" : "text-ink-3"}`}>
@@ -238,7 +239,7 @@ export default function Cities() {
                   <span className="min-w-0 truncate">{c.city_name}</span>
                   {c.is_archived && (
                     <Archive
-                      size={12}
+                      size={14}
                       strokeWidth={2}
                       aria-label="Ciudad archivada"
                       className={`shrink-0 ${active ? "text-white/85" : "text-ink-3"}`}
@@ -248,7 +249,7 @@ export default function Cities() {
                 {/* También las futuras muestran $/día: con la reserva cargada
                     ya se puede comparar el ritmo previsto contra el resto del
                     viaje. Que sea una proyección lo dice la línea "reservado". */}
-                <span className={`font-display text-lg leading-none font-tabular ${active ? "text-white" : "text-ink"}`}>
+                <span className={`text-base font-bold leading-tight font-tabular ${active ? "text-white" : "text-ink"}`}>
                   {c.per_day_usd && parseMoney(c.per_day_usd) > 0 ? `${formatUsd(c.per_day_usd, "whole")}/día` : "—"}
                 </span>
                 {/* ink-3, no ink-faint: los chips futuros son surface-2, donde
@@ -269,7 +270,7 @@ export default function Cities() {
             {flag ? (
               <Flag flag={flag} className="text-3xl leading-none" />
             ) : (
-              <MapPin size={26} strokeWidth={2} aria-hidden="true" />
+              <MapPin size={24} strokeWidth={2} aria-hidden="true" />
             )}
             <div>
               <h2 className="font-display text-2xl leading-none">{heading}</h2>
@@ -289,15 +290,15 @@ export default function Cities() {
                 className="focus-ring-inverse ml-auto flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/25"
               >
                 Andiamo
-                <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
+                <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />
               </a>
             )}
           </div>
           {/* Nunca "USD 0" como placeholder: hasta que la data llegue va un
-              skeleton sobre el gradiente (regla de system.md). */}
-          {summary && (selected.length !== 1 || singlePace) ? (
+              skeleton sobre el espresso (regla de system.md). */}
+          {summary && pace && (selected.length !== 1 || singlePace) ? (
             <>
-              <p className="mt-5 text-sm text-white/85">Mi gasto</p>
+              <p className="mt-5 text-sm text-white/85">Tu gasto</p>
               <p className="mt-1 font-display text-5xl leading-none tracking-display font-tabular">
                 <AnimatedUsd value={summary.total_usd} />
               </p>
@@ -305,30 +306,17 @@ export default function Cities() {
                   si no, los agregados de la selección. */}
               {singlePace && singlePace.nights > 0 ? (
                 <>
-                  <p className="mt-3 text-sm text-white/85">
-                    {summary.movement_count} movimiento{summary.movement_count === 1 ? "" : "s"} en{" "}
-                    {summary.days} noche{summary.days === 1 ? "" : "s"}
-                  </p>
-                  <HeroStats
-                    items={[
-                      {
-                        label: "Por día",
-                        value: formatUsd(singlePace.per_day_usd ?? "0", "whole"),
-                        badge: <DeltaBadge pct={singlePace.delta_vs_trip_pct} />,
-                      },
-                      { label: "Dormir por noche", value: formatUsd(singlePace.lodging_per_night_usd ?? "0", "whole") },
-                      { label: "Vivir por día", value: formatUsd(singlePace.other_per_day_usd ?? "0", "whole") },
-                    ]}
-                  />
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <p className="text-sm text-white/85">
+                      {summary.movement_count} movimiento{summary.movement_count === 1 ? "" : "s"} en{" "}
+                      {summary.days} noche{summary.days === 1 ? "" : "s"}
+                    </p>
+                    <DeltaBadge pct={singlePace.delta_vs_trip_pct} />
+                  </div>
+                  <CityStats c={singlePace} />
                 </>
               ) : (
-                <HeroStats
-                  items={[
-                    { label: "Movimientos", value: String(summary.movement_count) },
-                    { label: "Noches", value: String(summary.days) },
-                    { label: "Por día", value: formatUsd(summary.avg_per_day_usd ?? "0", "whole") },
-                  ]}
-                />
+                <TripStats pace={pace} summary={summary} picking={selected.length > 0} />
               )}
             </>
           ) : (

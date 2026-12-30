@@ -15,10 +15,11 @@ import { formatUsd } from "@/lib/format";
  *  USD/día, y esta es plata total de una parada.
  *
  *  Pasados de pote el relleno **no** se pinta todo de rojo: el tramo que
- *  entraba en el plan queda blanco y solo el exceso va en la rampa, que es la
- *  parte accionable.
+ *  entraba en el plan queda blanco y solo el exceso va en `brick-soft`, que es
+ *  la parte accionable (la rampa `heat` no llega a 3:1 sobre espresso). El corte
+ *  oscuro entre los dos tramos los separa sin depender del color.
  *
- *  Variante hero: blancos sobre el gradiente ladrillo, como `BudgetBandBar`. */
+ *  Variante hero: blancos sobre espresso, como `BudgetBandBar`. */
 export default function StayEnvelopeBar({
   spent,
   envelope,
@@ -38,7 +39,7 @@ export default function StayEnvelopeBar({
       className="relative flex h-4 items-center"
       role="img"
       aria-label={
-        `Gastaron ${formatUsd(String(spent), "whole")} de los ` +
+        `Gastaste ${formatUsd(String(spent), "whole")} de los ` +
         `${formatUsd(String(envelope), "whole")} del plan de esta parada`
       }
     >
@@ -50,7 +51,7 @@ export default function StayEnvelopeBar({
         />
         {over && (
           <div
-            className="absolute inset-y-0 bg-heat-over"
+            className="absolute inset-y-0 border-l-2 border-espresso bg-brick-soft"
             style={{ left: `${target}%`, width: `${Math.max(fill - target, 0)}%` }}
           />
         )}

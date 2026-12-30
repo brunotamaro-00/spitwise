@@ -54,7 +54,7 @@ describe("TripCostCard", () => {
       />,
     );
     expect(screen.getByText("Comprometido hasta hoy")).toBeTruthy();
-    expect(screen.getByText("Lo que llevan gastado hasta hoy")).toBeTruthy();
+    expect(screen.getByText("Lo que llevás gastado hasta hoy")).toBeTruthy();
   });
 
   // El veredicto contra la banda es trabajo de /presupuesto: acá no hay color.

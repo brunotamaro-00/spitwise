@@ -1,6 +1,9 @@
 import { countryCodeFromFlag } from "@/lib/countryCodeFromFlag";
 
-/** Banderas del viaje servidas LOCALES (public/flags, subset bajado por
+/** El contorno de 1px separa las banderas con blanco (Inglaterra, Polonia) de
+ *  la card.
+ *
+ *  Banderas del viaje servidas LOCALES (public/flags, subset bajado por
  *  scripts/fetch-flags.mjs) para que la PWA no muestre huecos offline.
  *  Un código fuera del subset degrada al CDN de flag-icons (mismo set SVG
  *  que Andiamo) vía onError — online se ve igual, offline como antes. */
@@ -42,7 +45,7 @@ export default function Flag({
       aria-hidden="true"
       loading="lazy"
       decoding="async"
-      className={`inline-block h-[1em] w-[1.333em] shrink-0 rounded-[2px] align-[-0.15em] object-cover ${className}`}
+      className={`inline-block h-[1em] w-[1.333em] shrink-0 rounded-[2px] align-[-0.15em] object-cover outline outline-ink/15 -outline-offset-1 ${className}`}
     />
   );
 }

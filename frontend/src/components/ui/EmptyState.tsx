@@ -11,7 +11,7 @@ export default function EmptyState({ title, description, action }: {
     <div className="flex flex-col items-center px-6 pb-9 pt-8 text-center">
       <Llama />
       <p className="mt-4 text-lg font-bold text-ink">{title}</p>
-      {description && <p className="mt-1 max-w-[30ch] text-entry text-ink-2">{description}</p>}
+      {description && <p className="mt-1 max-w-[30ch] text-base text-ink-2">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

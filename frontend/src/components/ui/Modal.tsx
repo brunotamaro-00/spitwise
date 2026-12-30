@@ -151,13 +151,13 @@ export default function Modal({ title, onClose, children, size = "md", locked = 
             >
               <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
               <div className="flex items-center justify-between pb-3">
-                <h2 className="text-xl font-bold text-ink">{title}</h2>
+                <h2 className="text-lg font-bold text-ink">{title}</h2>
                 <button
                   aria-label="Cerrar"
                   className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center -mr-2 justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
                   onClick={requestClose}
                 >
-                  <X size={20} strokeWidth={1.75} aria-hidden="true" />
+                  <X size={20} strokeWidth={2} aria-hidden="true" />
                 </button>
               </div>
             </div>

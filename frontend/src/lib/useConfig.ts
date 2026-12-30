@@ -13,6 +13,16 @@ export function useAndiamoUrl(): string | null {
  *  donde todavía no hay token. Query key propia: `["config"]` se persiste con
  *  buster por usuario y se descarta al desloguear, y este dato no depende de la
  *  sesión. */
+const DEMO_HOST = "demo.spitwise.lat";
+
+/** ¿Es el deploy de demo? Mientras la config no llegó decide el dominio: si se
+ *  asumiera producción, el /login de la demo mostraba por un momento un link a
+ *  sí misma y el primer click no hacía nada. Solo elige qué pantalla se ve; la
+ *  contraseña la exige o no el backend. */
+export function useIsDemo(): boolean {
+  return usePublicConfig()?.demo ?? window.location.hostname === DEMO_HOST;
+}
+
 export function usePublicConfig() {
   const { data } = useQuery({
     queryKey: ["public-config"],

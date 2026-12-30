@@ -21,7 +21,7 @@ export default function CategoryIcon({ name, settlement = false, size = 40 }: {
         color: settlement ? "var(--color-ink-3)" : categoryColor(name ?? null),
       }}
     >
-      <Icon size={Math.round(size * 0.48)} strokeWidth={2} />
+      <Icon size={size > 40 ? 20 : 18} strokeWidth={2} />
     </span>
   );
 }

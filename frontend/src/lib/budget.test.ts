@@ -117,7 +117,7 @@ describe("bandLevel / levelTone / bandLabel", () => {
   });
 
   it("solo afuera del rango se muestra un %, y contra el borde violado", () => {
-    expect(bandLabel("over", 9.4)).toBe("+9%");
+    expect(bandLabel("over", 9.4)).toBe("USD 9 más que el plan");
     expect(bandLabel("under", -25)).toBe("ahorrando");
   });
 
@@ -160,45 +160,22 @@ describe("categoryPerDay", () => {
 
 describe("bandGeometry", () => {
   it("el eje es fijo: el mismo gasto ocupa lo mismo con planes distintos", () => {
-    // Es TODO el punto de la escala fija: antes cada barra se escalaba contra
-    // su propia banda y dos ciudades muy distintas dibujaban lo mismo.
-    expect(bandGeometry(68, 95, 81).value).toBe(bandGeometry(20, 30, 81).value);
-    expect(bandGeometry(68, 95, 81).value).toBeCloseTo(67.5);  // 81 de 120
-    // Y el plan de cada una cae en lugares distintos, que es lo que se escanea.
-    expect(bandGeometry(68, 95, 81).bandStart).toBeCloseTo(56.67);
-    expect(bandGeometry(20, 30, 81).bandStart).toBeCloseTo(16.67);
+    expect(bandGeometry(95, 81).value).toBe(bandGeometry(30, 81).value);
+    expect(bandGeometry(95, 81).value).toBeCloseTo(67.5); // 81 de 120
+    expect(bandGeometry(95, 81).limit).toBeCloseTo(79.17);
+    expect(bandGeometry(30, 81).limit).toBeCloseTo(25);
   });
 
-  it("la banda más cara del itinerario entra entera en el eje", () => {
-    const g = bandGeometry(71, 104, 90);
-    expect(g.bandClipped).toBe(false);
-    expect(g.bandStart + g.bandWidth).toBeLessThan(100);
+  it("el plan más caro del itinerario entra entero en el eje", () => {
+    expect(bandGeometry(104, 90).limit).toBeLessThan(100);
   });
 
-  it("un gasto por encima del eje capea y lo declara", () => {
-    const g = bandGeometry(40, 60, 500);
-    expect(g.value).toBe(100);
-    expect(g.overCap).toBe(true);
+  it("un gasto por encima del eje capea", () => {
+    expect(bandGeometry(60, 500).value).toBe(100);
   });
 
-  it("adentro del eje no hay tope que marcar", () => {
-    expect(bandGeometry(40, 60, 119).overCap).toBe(false);
-    expect(bandGeometry(40, 60, null).overCap).toBe(false);
-  });
-
-  it("un plan más caro que el eje se declara recortado", () => {
-    expect(bandGeometry(110, 140, 120).bandClipped).toBe(true);
-    expect(bandGeometry(40, 60, 50).bandClipped).toBe(false);
-  });
-
-  it("sin gasto (parada futura) solo se dibuja el plan", () => {
-    expect(bandGeometry(40, 60, null).value).toBeNull();
-  });
-
-  it("una banda de ancho cero no rompe la escala", () => {
-    const g = bandGeometry(50, 50, 50);
-    expect(g.bandWidth).toBe(0);
-    expect(Number.isFinite(g.center)).toBe(true);
+  it("sin gasto todavía no hay relleno que dibujar", () => {
+    expect(bandGeometry(60, null).value).toBeNull();
   });
 });
 

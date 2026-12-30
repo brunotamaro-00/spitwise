@@ -21,7 +21,7 @@ export default function NotFound() {
             className="flex items-center gap-1 rounded-lg text-sm font-semibold text-brick transition-colors hover:text-brick-hover focus-ring"
           >
             Volver al dashboard
-            <ArrowRight size={14} strokeWidth={2.25} aria-hidden="true" />
+            <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
           </Link>
         </div>
       </Card>

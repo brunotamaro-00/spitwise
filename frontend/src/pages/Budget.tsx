@@ -108,7 +108,7 @@ function BudgetBody({
                   >
                     <span className="flex-1 font-semibold text-ink">
                       Por venir
-                      <span className="ml-2 text-note font-medium text-ink-3">
+                      <span className="ml-2 text-sm font-medium text-ink-3">
                         {upcoming.length} {upcoming.length === 1 ? "ciudad" : "ciudades"}
                         {unplanned > 0 && `, ${unplanned} sin plan`}
                       </span>

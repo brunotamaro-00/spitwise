@@ -30,7 +30,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       {/* Wrapea, no trunca: este sheet existe para mostrar la ficha completa,
           así que la fila de cashback ("2% · bruto CZK 1.234,56") y las ciudades
           de nombre largo tienen que verse enteras. */}
-      <dd className="min-w-0 break-words text-right text-entry font-semibold text-ink">{children}</dd>
+      <dd className="min-w-0 break-words text-right text-base font-semibold text-ink">{children}</dd>
     </div>
   );
 }
@@ -80,10 +80,10 @@ export default function MovementSheet({ mv, category, flag, myId, onEdit, onDele
           <Row label={mv.status === "pending" ? "Se paga" : mv.status === "awaiting" ? "Venció" : "Pagado"}>
             {capitalize(formatDayHeader(mv.payment_date))}
             {mv.status === "pending" && (
-              <span className="block text-note text-accent-amber-ink">TC provisorio</span>
+              <span className="block text-sm text-accent-amber-ink">El monto en dólares puede cambiar un poco</span>
             )}
             {mv.status === "awaiting" && (
-              <span className="block text-note text-accent-amber-ink">Falta confirmarlo</span>
+              <span className="block text-sm text-accent-amber-ink">Falta confirmarlo</span>
             )}
           </Row>
         )}
@@ -115,13 +115,13 @@ export default function MovementSheet({ mv, category, flag, myId, onEdit, onDele
         <div className="mt-5 flex gap-2">
           {onDelete && (
             <Button variant="danger" className="flex-1" onClick={() => onDelete(mv)}>
-              <Trash2 size={16} strokeWidth={2} aria-hidden="true" />
+              <Trash2 size={18} strokeWidth={2} aria-hidden="true" />
               Borrar
             </Button>
           )}
           {onEdit && (
             <Button variant="secondary" className="flex-1" onClick={() => onEdit(mv)}>
-              <Pencil size={16} strokeWidth={2} aria-hidden="true" />
+              <Pencil size={18} strokeWidth={2} aria-hidden="true" />
               Editar
             </Button>
           )}

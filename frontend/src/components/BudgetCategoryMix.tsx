@@ -55,7 +55,7 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
   return (
     <Card className="p-5">
       <SectionHeader>En qué se te va</SectionHeader>
-      <p className="mt-0.5 text-note text-ink-3">
+      <p className="mt-0.5 text-sm text-ink-3">
         Tu parte en {c.city_name}, sin alojamiento
       </p>
 
@@ -69,7 +69,7 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
             <li key={m.category_id ?? "none"} className="flex items-center gap-3">
               <CategoryIcon name={name} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-2">
+                <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="min-w-0 truncate font-semibold text-ink">
                     {name ?? "Sin categoría"}
                   </span>
@@ -80,7 +80,7 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
                   )}
                 </span>
                 {perDay && (
-                  <span className="mt-0.5 block text-note text-ink-3">
+                  <span className="mt-0.5 block text-sm text-ink-3">
                     <span className="font-tabular">{perDay.rate}</span>
                     {perDay.delta && (
                       <>, <span className="font-tabular">{perDay.delta}</span></>
@@ -105,7 +105,7 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
                   {formatUsd(m.living_usd, "whole")}
                 </span>
                 {m.share_pct != null && (
-                  <span className="block font-tabular text-note text-ink-3">
+                  <span className="block font-tabular text-sm text-ink-3">
                     {Math.round(m.share_pct)}%
                   </span>
                 )}

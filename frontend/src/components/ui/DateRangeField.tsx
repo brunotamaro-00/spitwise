@@ -111,7 +111,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
           aria-expanded={open}
           className="flex min-h-[50px] w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl bg-surface-2 px-4 text-left text-base font-medium focus-ring"
         >
-          <CalendarRange size={15} strokeWidth={2} className="shrink-0 text-ink-3" aria-hidden="true" />
+          <CalendarRange size={14} strokeWidth={2} className="shrink-0 text-ink-3" aria-hidden="true" />
           {label ? (
             <span className="truncate font-tabular text-ink">{label}</span>
           ) : (
@@ -153,7 +153,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
               onClick={() => shiftMonth(-1)}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
             >
-              <ChevronLeft size={17} strokeWidth={2} aria-hidden="true" />
+              <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
             </button>
             <span aria-live="polite" className="text-sm font-bold text-ink">
               {MONTHS[view.m]} {view.y}
@@ -164,7 +164,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
               onClick={() => shiftMonth(1)}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
             >
-              <ChevronRight size={17} strokeWidth={2} aria-hidden="true" />
+              <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
 
@@ -203,7 +203,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
           </div>
 
           {from && !to && (
-            <p className="mt-2 text-center text-xs text-ink-3">
+            <p className="mt-2 text-center text-meta text-ink-3">
               Tocá el último día · el mismo día para un solo día
             </p>
           )}

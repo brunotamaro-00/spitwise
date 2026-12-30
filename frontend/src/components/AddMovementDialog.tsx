@@ -218,7 +218,7 @@ export default function AddMovementDialog({ editing, onClose }: {
             </div>
           </div>
           {amountErr && (
-            <p id="amount-error" role="alert" className="mt-1 text-note font-semibold text-danger-ink">
+            <p id="amount-error" role="alert" className="mt-1 text-sm font-semibold text-danger-ink">
               {amountErr}
             </p>
           )}
@@ -280,7 +280,7 @@ export default function AddMovementDialog({ editing, onClose }: {
               aria-controls={moreId}
               className="flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-xl bg-surface-2 px-4 py-2 text-left transition-colors hover:bg-border focus-ring"
             >
-              <span className="min-w-0 flex-1 text-entry font-medium text-ink">{summary}</span>
+              <span className="min-w-0 flex-1 text-base font-medium text-ink">{summary}</span>
               <ChevronDown
                 size={18}
                 strokeWidth={2}

@@ -67,9 +67,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 {t.kind === "success" ? (
-                  <CheckCircle2 size={17} strokeWidth={2.25} className="shrink-0 text-gold" aria-hidden="true" />
+                  <CheckCircle2 size={18} strokeWidth={2} className="shrink-0 text-gold" aria-hidden="true" />
                 ) : (
-                  <AlertCircle size={17} strokeWidth={2.25} className="shrink-0" aria-hidden="true" />
+                  <AlertCircle size={18} strokeWidth={2} className="shrink-0" aria-hidden="true" />
                 )}
                 {/* Wrapea, no trunca. Los errores traen el `detail` real de la
                     API ("fx_rate para ARS debe ser el multiplicador a USD…",
@@ -88,7 +88,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   // visual de 24px (los pseudo-elementos cuentan para el hit test).
                   className="focus-ring-inverse relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:bg-white/15"
                 >
-                  <X size={14} strokeWidth={2.25} aria-hidden="true" />
+                  <X size={14} strokeWidth={2} aria-hidden="true" />
                 </button>
               </motion.div>
             ))}

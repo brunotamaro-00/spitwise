@@ -22,7 +22,7 @@ const TONES = {
 
 const SIZES = {
   md: "px-2 py-0.5 text-meta",
-  sm: "px-1.5 py-0.5 text-fine",
+  sm: "px-1.5 py-0.5 text-meta",
 } as const;
 
 export type BadgeTone = keyof typeof TONES;
@@ -63,7 +63,7 @@ const COUNT_TONES = {
 
 const COUNT_SIZES = {
   md: "h-5 min-w-5 px-1.5 text-meta",
-  sm: "h-[1.125rem] min-w-[1.125rem] px-1 text-fine",
+  sm: "h-[1.125rem] min-w-[1.125rem] px-1 text-meta",
 } as const;
 
 /** Punto de conteo (badge numérico de nav/filtros). El número va aria-hidden:

@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, Check } from "lucide-react";
-import { useRef, useState } from "react";
+import { BellRing, ChevronRight } from "lucide-react";
+import { useId, useState } from "react";
 
 import { errorDetail } from "@/api/client";
 import { confirmMovement } from "@/api/movements";
 import { listUsers } from "@/api/users";
 import Button from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
+import Segmented from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 import { capitalize, formatShortDate, formatUsd } from "@/lib/format";
 import { invalidateLedger } from "@/lib/queryClient";
@@ -13,8 +15,13 @@ import type { Movement } from "@/types";
 
 /** Aviso de gastos futuros que llegaron a su fecha y esperan confirmación
  *  manual del pagador. Aparece desde 1 día antes de la fecha de pago y sale al
- *  confirmar. Cada ítem: confirmar tal cual o cambiar quién pagó antes de dar OK. */
+ *  confirmar.
+ *
+ *  Es un renglón que abre una hoja: con las tarjetas a la vista, cuatro gastos
+ *  por confirmar dejaban la lista de movimientos fuera de la pantalla. */
 export default function PendingConfirmBanner({ items }: { items: Movement[] }) {
+  const [open, setOpen] = useState(false);
+  // Al confirmar el último, la hoja se va junto con el aviso.
   if (items.length === 0) return null;
   // Los `pending` de la lista todavía NO vencieron (entran 1 día antes), así que
   // el título no puede afirmar que llegaron a su fecha si hay alguno.
@@ -24,28 +31,35 @@ export default function PendingConfirmBanner({ items }: { items: Movement[] }) {
       ? items.length === 1 ? "Un gasto llegó a su fecha" : `${items.length} gastos llegaron a su fecha`
       : items.length === 1 ? "Un gasto está por vencer" : `${items.length} gastos por confirmar`;
   return (
-    <div className="animate-fade-in mb-3 rounded-2xl bg-accent-amber-bg p-2">
-      <div className="flex items-center gap-2 px-2 pb-2.5 pt-1.5">
-        <BellRing size={16} strokeWidth={2.25} className="shrink-0 text-accent-amber-ink" aria-hidden="true" />
-        <p className="text-sm font-semibold text-ink">
-          {title}
-          <span className="block text-note font-normal text-ink-2">Confirmá quién pagó</span>
-        </p>
-      </div>
-      <div className="flex flex-col gap-2">
-        {items.map((m) => <PendingRow key={m.id} mv={m} />)}
-      </div>
-    </div>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className="animate-fade-in mb-3 flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-2xl bg-accent-amber-bg px-4 py-2 text-left transition-opacity hover:opacity-85 focus-ring"
+      >
+        <BellRing size={18} strokeWidth={2} className="shrink-0 text-accent-amber-ink" aria-hidden="true" />
+        <span className="min-w-0 flex-1 font-semibold text-ink">{title}</span>
+        <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-accent-amber-ink" aria-hidden="true" />
+      </button>
+      {open && (
+        <Modal title="Confirmá quién pagó" onClose={() => setOpen(false)}>
+          <div className="flex flex-col">
+            {items.map((m) => <PendingRow key={m.id} mv={m} />)}
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 
 function PendingRow({ mv }: { mv: Movement }) {
   const qc = useQueryClient();
   const toast = useToast();
+  const labelId = useId();
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: listUsers, staleTime: Infinity });
   // Pagador elegido para confirmar; arranca en quién quedó cargado por default.
   const [paidBy, setPaidBy] = useState<number>(mv.paid_by);
-  const radioRefs = useRef(new Map<number, HTMLButtonElement>());
 
   const confirm = useMutation({
     mutationFn: () => confirmMovement(mv.id, paidBy !== mv.paid_by ? paidBy : undefined),
@@ -56,72 +70,39 @@ function PendingRow({ mv }: { mv: Movement }) {
     onError: (e) => toast("error", errorDetail(e, "No se pudo confirmar. Probá de nuevo.")),
   });
 
+  const name = mv.description || "Gasto";
   const payerName = capitalize(users.find((u) => u.id === paidBy)?.username ?? "");
 
   return (
-    <div className="rounded-xl bg-surface p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="min-w-0 font-semibold leading-snug text-ink">
-          {mv.description || "Gasto"}
-        </p>
-        <span className="font-tabular shrink-0 font-bold text-ink">
-          {formatUsd(mv.amount_usd)}
-        </span>
+    <div className="border-b border-border py-4 first:pt-1 last:border-b-0 last:pb-1">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 font-semibold leading-snug text-ink">{name}</p>
+        <span className="shrink-0 font-tabular font-bold text-ink">{formatUsd(mv.amount_usd)}</span>
       </div>
       {mv.payment_date && (
-        <p className="mt-0.5 text-note text-ink-3">
+        <p className="mt-0.5 text-sm text-ink-3">
           {mv.city_name ? `${mv.city_name}, se` : "Se"} paga el {formatShortDate(mv.payment_date)}
           {/* Confirmar antes de que venza deja el gasto con el TC provisorio: al
               no llegar nunca a `awaiting`, la liquidación no recalcula el real. */}
-          {mv.status === "pending" && ". Todavía no venció: se confirma con el TC provisorio."}
+          {mv.status === "pending" && ". Todavía no venció: queda con el cambio de hoy, que puede variar un poco."}
         </p>
       )}
-      <div className="mt-2.5 flex items-center gap-2">
-        {/* Toggle de pagador: quién pagó realmente este gasto. Opción única, así
-            que va como radiogroup (no aria-pressed) y con nombre propio: si no,
-            un lector anuncia "Bruno, pressed" sin decir de qué gasto ni de qué. */}
-        <div
-          role="radiogroup"
-          aria-label={`Quién pagó ${mv.description || "este gasto"}`}
-          className="flex min-w-0 flex-1 rounded-full bg-surface-2 p-0.5"
-        >
-          {users.map((u, i) => {
-            const active = u.id === paidBy;
-            return (
-              <button
-                key={u.id}
-                ref={(el) => { if (el) radioRefs.current.set(u.id, el); }}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                // Un solo tab-stop; las flechas mueven la selección (radiogroup).
-                tabIndex={active ? 0 : -1}
-                onKeyDown={(e) => {
-                  const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1
-                    : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-                  if (!d) return;
-                  e.preventDefault();
-                  const next = users[(i + d + users.length) % users.length];
-                  setPaidBy(next.id);
-                  radioRefs.current.get(next.id)?.focus();
-                }}
-                onClick={() => setPaidBy(u.id)}
-                className={`focus-ring-inset min-h-10 min-w-0 flex-1 cursor-pointer rounded-full px-2 text-sm font-semibold transition-colors ${
-                  active ? "bg-surface text-ink soft-card" : "text-ink-3 hover:text-ink"
-                }`}
-              >
-                {capitalize(u.username)}
-              </button>
-            );
-          })}
+      <span id={labelId} className="sr-only">Quién pagó {name}</span>
+      <div className="mt-3 flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <Segmented
+            labelledBy={labelId}
+            options={users.map((u) => ({ value: String(u.id), label: capitalize(u.username) }))}
+            value={String(paidBy)}
+            onChange={(v) => setPaidBy(Number(v))}
+          />
         </div>
         <Button
-          size="sm"
+          variant="secondary"
           onClick={() => confirm.mutate()}
           loading={confirm.isPending}
-          aria-label={`Confirmar gasto, pagó ${payerName}`}
+          aria-label={`Confirmar ${name}, pagó ${payerName}`}
         >
-          {!confirm.isPending && <Check size={16} strokeWidth={2.5} aria-hidden="true" />}
           Confirmar
         </Button>
       </div>

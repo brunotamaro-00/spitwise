@@ -19,7 +19,7 @@ export default function SectionHeader({
   return (
     <div className={cn("flex items-baseline justify-between gap-3", className)}>
       <Tag className="text-lg font-bold leading-snug text-ink">{children}</Tag>
-      {hint && <span className="shrink-0 text-note font-medium text-ink-3">{hint}</span>}
+      {hint && <span className="shrink-0 text-sm font-medium text-ink-3">{hint}</span>}
       {action && <span className="shrink-0 self-center">{action}</span>}
     </div>
   );

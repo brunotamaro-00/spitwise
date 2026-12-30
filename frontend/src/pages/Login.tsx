@@ -8,7 +8,7 @@ import Button, { buttonClasses } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
 import Llama from "@/components/ui/Llama";
-import { usePublicConfig } from "@/lib/useConfig";
+import { useIsDemo, usePublicConfig } from "@/lib/useConfig";
 
 const DEFAULT_DEMO_URL = "https://demo.spitwise.lat";
 
@@ -17,10 +17,7 @@ export default function Login() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const config = usePublicConfig();
-  // Mientras la config no llegó asumimos producción: mostrar el campo de más y
-  // esconderlo después es preferible al salto inverso, que dejaría entrar sin
-  // contraseña por un frame.
-  const isDemo = config?.demo ?? false;
+  const isDemo = useIsDemo();
   const demoUrl = config?.demo_url ?? DEFAULT_DEMO_URL;
 
   if (isAuthenticated()) {
@@ -74,21 +71,50 @@ export default function Login() {
 
         {isDemo ? (
           /* En el propio deploy de demo no hay contraseña ni persona que elegir:
-             una pantalla, un botón, adentro. El backend entra siempre como el
-             mismo usuario (ver api/auth.py). */
+             una pantalla, un botón, adentro (siempre como Bruno, ver
+             api/auth.py). La presentación va plegada acá y no en un modal: cada
+             diálogo antes de la app es un click más para quien viene del CV. */
           <Card className="animate-rise-in stagger-2 p-5">
-            <p className="text-entry leading-snug text-ink-2">
-              Estás entrando a la demo pública de Spitwise: el mismo ledger que usamos en el
-              viaje, con datos inventados que se regeneran cada noche.
+            <p className="text-base leading-snug text-ink-2">
+              Es la misma app que usamos en el viaje, con datos inventados que se regeneran cada
+              noche. Podés cargar, editar y borrar lo que quieras.
             </p>
             <Button
-              className="mt-3.5 w-full"
+              className="mt-4 w-full"
               loading={busy}
               loadingLabel="Entrando…"
               onClick={() => void enter()}
             >
               Entrar a la demo
             </Button>
+            <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink empty:hidden">
+              {err}
+            </p>
+            <details className="group mt-2">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center gap-1 rounded-full text-sm font-semibold text-ink-3 transition-colors hover:text-ink-2 focus-ring [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  size={14}
+                  strokeWidth={2}
+                  className="transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+                  aria-hidden="true"
+                />
+                Cómo está hecha
+              </summary>
+              <div className="flex flex-col gap-3 pt-1 text-sm leading-relaxed text-ink-2">
+                <p>FastAPI, SQLAlchemy 2 async, PostgreSQL, React 19 y TanStack Query.</p>
+                <p>
+                  En producción los gastos se cargan sobre todo por un bot de WhatsApp con un LLM que
+                  entiende &ldquo;35 euros de cena en Viena, mitad y mitad&rdquo;. Ese canal no está en
+                  la demo.
+                </p>
+                {config?.andiamo_url && (
+                  <p>
+                    Las ciudades se sincronizan en vivo desde Andiamo, mi app de itinerario. El link
+                    está arriba, en la barra.
+                  </p>
+                )}
+              </div>
+            </details>
           </Card>
         ) : (
           <>
@@ -99,7 +125,7 @@ export default function Login() {
               <p className="mb-1 text-lg font-bold text-ink">
                 ¿Venís desde mi CV o LinkedIn?
               </p>
-              <p className="text-entry leading-snug text-ink-2">
+              <p className="text-base leading-snug text-ink-2">
                 Este es el ledger real del viaje: por eso pide contraseña. La demo pública es la
                 misma app, con datos de ejemplo.
               </p>
@@ -110,7 +136,7 @@ export default function Login() {
                 className={buttonClasses({ className: "mt-4 flex min-h-[52px] w-full" })}
               >
                 Entrar a la demo
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowUpRight size={18} strokeWidth={2} aria-hidden="true" />
               </a>
               <p className="mt-2.5 text-center text-meta text-ink-3">
                 FastAPI, SQLAlchemy 2 async, PostgreSQL y React 19
@@ -122,7 +148,9 @@ export default function Login() {
             <details open={err !== null} className="group animate-rise-in stagger-3">
               <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-center gap-1 rounded-full text-sm font-semibold text-ink-3 transition-colors hover:text-ink-2 focus-ring [&::-webkit-details-marker]:hidden">
                 <ChevronRight
-                  className="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+                  size={14}
+                  strokeWidth={2}
+                  className="transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
                   aria-hidden="true"
                 />
                 Soy Bruno o Katia

@@ -10,7 +10,7 @@ import { formatUsd, parseMoney } from "@/lib/format";
 import type { CategorySpend } from "@/types";
 
 /** En qué se va la plata: una fila por categoría, de mayor a menor, con su
- *  monto y su parte del total. Con `linkFor`, cada fila abre sus movimientos;
+ *  monto y su parte del total. Sin centavos: el exacto está al entrar. Con `linkFor`, cada fila abre sus movimientos;
  *  "Sin categoría" no, porque la lista no tiene cómo filtrarla. */
 export default function CategoryList({ data, title = "Gasto por categoría", linkFor, wide = false }: {
   data: CategorySpend[];
@@ -36,7 +36,7 @@ export default function CategoryList({ data, title = "Gasto por categoría", lin
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate font-semibold text-ink">{name}</span>
-                  <span className="shrink-0 font-tabular font-semibold text-ink">{formatUsd(c.total_usd)}</span>
+                  <span className="shrink-0 font-tabular font-semibold text-ink">{formatUsd(c.total_usd, "whole")}</span>
                 </span>
                 <span className="mt-1 flex items-center gap-2">
                   <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
@@ -50,7 +50,7 @@ export default function CategoryList({ data, title = "Gasto por categoría", lin
                   </span>
                 </span>
               </span>
-              {to && <ChevronRight size={16} strokeWidth={2} className="shrink-0 text-ink-faint max-[22.4rem]:hidden" aria-hidden="true" />}
+              {to && <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-ink-faint max-[22.4rem]:hidden" aria-hidden="true" />}
             </>
           );
           const row = "flex min-h-14 items-center gap-3 rounded-2xl px-2 py-2";

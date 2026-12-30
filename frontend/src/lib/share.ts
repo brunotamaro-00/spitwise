@@ -1,3 +1,4 @@
+import { nextDay } from "@/lib/format";
 import type { Movement } from "@/types";
 
 /** Parte del gasto que consumió `userId` (independiente de quién pagó).
@@ -13,13 +14,6 @@ export function myShare(mv: Movement, userId: number): number {
 /** ¿El movimiento me involucra? Los settlements siempre (viaje de a dos). */
 export function involvesMe(mv: Movement, userId: number): boolean {
   return mv.type === "settlement" || myShare(mv, userId) > 0;
-}
-
-/** Día siguiente a una fecha pura YYYY-MM-DD, en la misma escala (sin husos). */
-function nextDay(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + 1));
-  return dt.toISOString().slice(0, 10);
 }
 
 /** ¿Este gasto necesita confirmación manual (aviso en /movimientos)?

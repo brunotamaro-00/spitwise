@@ -61,8 +61,8 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
 
         <p className="mt-3 text-sm text-ink-2">
           {ahead
-            ? "Gastaron menos de lo que tenían planeado hasta hoy."
-            : "Gastaron más de lo que tenían planeado hasta hoy."}
+            ? "Gastaste menos de lo que tenías planeado hasta hoy."
+            : "Gastaste más de lo que tenías planeado hasta hoy."}
         </p>
 
         {planned && (
@@ -83,12 +83,11 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
           hero — el único permiso grande de la página sigue siendo aquel. */}
       {needed && read.remainingNights > 0 && (
         <p className="mx-5 border-t border-border py-4 text-sm text-ink-2">
-          {ahead ? "Pueden gastar " : "Tienen que ir a "}
+          Con{" "}
           <span className="font-tabular font-bold text-ink">
             {formatUsd(needed, "whole")}
           </span>{" "}
-          por día en lo que queda del viaje
-          {ahead ? "." : " para cerrar en plan."}
+          por día en lo que queda del viaje {ahead ? "cerrás en plan." : "volvés al plan."}
         </p>
       )}
     </Card>

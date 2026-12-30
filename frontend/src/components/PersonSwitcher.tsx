@@ -24,6 +24,8 @@ const OpenPerson = createContext<() => void>(() => {});
  *
  * Se auto-abre una vez por dispositivo cuando todavía no hay a quién recordar
  * (`spitwise_last_person`), que es exactamente el primer login de alguien real.
+ * Espera a saber si es la demo: la config llega después de montar, y decidirlo
+ * antes le preguntaba "¿Quién sos?" a todo el que entraba a la demo.
  * En la demo nunca: quien llega desde el CV entra como Bruno y no le
  * preguntamos nada — pero el switcher sigue a mano, que el split por persona es
  * de lo que hay para mostrar.
@@ -35,10 +37,10 @@ const OpenPerson = createContext<() => void>(() => {});
 export default function PersonProvider({ children }: { children: React.ReactNode }) {
   const { data: me } = useMe();
   const config = usePublicConfig();
-  const isDemo = config?.demo ?? false;
-  // El prompt inicial se decide una sola vez, al montar: si se recalculara,
-  // `switchUser` (que escribe la clave) lo cerraría a mitad de la mutación.
-  const [prompting, setPrompting] = useState(() => !isDemo && lastPerson() === "");
+  // Si hay a quién recordar se mira una sola vez, al montar: si se recalculara,
+  // `switchUser` (que escribe la clave) cerraría el diálogo a mitad de la mutación.
+  const [firstTime, setFirstTime] = useState(() => lastPerson() === "");
+  const prompting = firstTime && config?.demo === false;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export default function PersonProvider({ children }: { children: React.ReactNode
   const show = useCallback(() => setOpen(true), []);
 
   function close() {
-    setPrompting(false);
+    setFirstTime(false);
     setOpen(false);
     setErr(null);
   }
@@ -122,7 +124,7 @@ export default function PersonProvider({ children }: { children: React.ReactNode
               className="mt-3 w-full"
               onClick={() => { void logout().then(() => { window.location.assign("/login"); }); }}
             >
-              <LogOut size={17} strokeWidth={2} aria-hidden="true" />
+              <LogOut size={18} strokeWidth={2} aria-hidden="true" />
               Cerrar sesión
             </Button>
           )}

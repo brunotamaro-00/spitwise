@@ -57,9 +57,7 @@ export const CATEGORY_META = {
 
 export const FALLBACK_SERIES = "var(--color-ink-3)"; // sin categoría / serie apagada
 
-export const ACCENT = "var(--color-brick)"; // brick: serie única (barras, línea)
-export const GRID = "var(--color-border)"; // grilla tenue, tokenizada
-export const TICK = { fill: "var(--color-ink-3)", fontSize: 12 } as const;
+export const PACE_BAR = "var(--color-espresso)"; // Ritmo por ciudad: el rojo se leía como alarma
 
 function meta(name: string | null | undefined): CategoryMeta | undefined {
   return name ? (CATEGORY_META as Record<string, CategoryMeta>)[name] : undefined;
@@ -75,13 +73,4 @@ export function categoryBg(name: string | null): string {
 
 export function categoryIcon(name: string | null | undefined): LucideIcon {
   return meta(name)?.icon ?? Tag;
-}
-
-/** Etiqueta compacta para ejes: 1400 -> "1,4k", 900 -> "900". */
-export function compactUsd(v: number): string {
-  if (v >= 1000) {
-    const k = v / 1000;
-    return `${(Number.isInteger(k) ? k : k.toFixed(1)).toString().replace(".", ",")}k`;
-  }
-  return String(Math.round(v));
 }

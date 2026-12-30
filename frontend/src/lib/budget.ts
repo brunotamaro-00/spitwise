@@ -115,39 +115,28 @@ export function levelTone(level: BandLevel | null | undefined): BadgeTone {
   }
 }
 
-/** Texto del veredicto. Afuera del rango lleva el % contra el borde que se
- *  violó; adentro no lleva número porque no hay desvío que reportar — salvo
- *  `edge`, que avisa sin número porque todavía no hay desvío. */
+/** Texto del veredicto. Pasado del máximo dice cuánto, en plata por día
+ *  (`overUsd`); adentro no lleva número porque no hay desvío que reportar —
+ *  salvo `edge`, que avisa sin número porque todavía no hay desvío. */
 export function bandLabel(
   position: BandPosition | null | undefined,
-  edgeDeltaPct: number | null | undefined,
+  overUsd: number | null | undefined,
   level?: BandLevel | null,
 ): string | null {
   if (position == null) return null;
   if (position === "under") return "ahorrando";
   if (position === "in") return level === "edge" ? "al límite" : "en plan";
-  const pct = edgeDeltaPct == null ? null : Math.round(edgeDeltaPct);
-  return pct == null || pct === 0 ? "pasado" : `+${pct}%`;
+  return overUsd == null || Math.round(overUsd) <= 0
+    ? "pasado"
+    : `${formatUsd(String(overUsd), "whole")} más que el plan`;
 }
 
-/** Porcentajes 0..100 de la barra sobre el eje fijo de `BAR_MAX_USD`: dónde
- *  empieza y termina la zona del plan, dónde cae el objetivo y hasta dónde
- *  llega el gasto real.
- *
- *  `overCap` = el gasto se salió del eje (la barra no puede crecer más y el
- *  extremo tiene que decirlo). `bandClipped` = el plan mismo se sale del eje;
- *  hoy no pasa con ninguna parada, pero la barra no puede dibujar un techo que
- *  no está ahí. */
-export function bandGeometry(min: number, max: number, value: number | null) {
+/** Porcentajes 0..100 de la barra sobre el eje fijo de `BAR_MAX_USD`: dónde cae
+ *  el máximo del plan y hasta dónde llega el gasto real. Los dos capean en el
+ *  borde del eje; cuánto se pasó lo dice el `BandBadge`. */
+export function bandGeometry(max: number, value: number | null) {
   const pct = (n: number) => Math.min(Math.max((n / BAR_MAX_USD) * 100, 0), 100);
-  return {
-    bandStart: pct(min),
-    bandWidth: pct(max) - pct(min),
-    center: pct((min + max) / 2),
-    value: value == null ? null : pct(value),
-    overCap: value != null && value >= BAR_MAX_USD,
-    bandClipped: max > BAR_MAX_USD,
-  };
+  return { limit: pct(max), value: value == null ? null : pct(value) };
 }
 
 /* ------------------------------------------- en qué se te va (mezcla) ---- */

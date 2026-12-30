@@ -1,92 +1,56 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import BudgetBandBar from "./BudgetBandBar";
 
 /** El color no puede ser el único canal: la barra tiene que decir los tres
  *  números en texto para quien no la ve. */
 describe("BudgetBandBar", () => {
-  it("describe el gasto real y los dos bordes del plan", () => {
+  it("describe el gasto real, los dos bordes del plan y la escala", () => {
     render(<BudgetBandBar min="68.00" max="95.00" value="74.00" label="Londres" />);
     const aria = screen.getByRole("img").getAttribute("aria-label") ?? "";
-    expect(aria).toMatch(/Londres/);
-    expect(aria).toMatch(/74/);
-    expect(aria).toMatch(/68/);
-    expect(aria).toMatch(/95/);
-  });
-
-  it("dice cuál es la escala: sin eso, el largo del relleno no significa nada", () => {
-    render(<BudgetBandBar min="68.00" max="95.00" value="74.00" label="Londres" />);
-    expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/escala/i);
+    for (const part of [/Londres/, /74/, /68/, /95/, /escala/i]) expect(aria).toMatch(part);
   });
 
   it("sin gasto todavía lo dice, en vez de describir un cero", () => {
     render(<BudgetBandBar min="40.00" max="60.00" value={null} label="Praga" />);
     expect(screen.getByRole("img").getAttribute("aria-label")).toMatch(/sin gasto/);
+    expect(screen.queryByTestId("fill")).toBeNull();
   });
 
-  /** La escala fija es el motivo del cambio: con planes distintos y el mismo
-   *  gasto diario, el relleno tiene que medir lo mismo. Antes cada barra se
-   *  escalaba contra su propia banda y la lista se veía prolija sin decir nada. */
+  /** La escala fija es lo que hace comparable a la lista: con planes distintos y
+   *  el mismo gasto diario, el relleno tiene que medir lo mismo. */
   it("el mismo gasto llega igual de lejos aunque los planes difieran", () => {
-    // El relleno sólido corta en el techo y el excedente sigue más tenue, así
-    // que lo comparable es dónde TERMINA: la suma de los dos tramos.
     const reach = (min: string, max: string) => {
-      const { container } = render(
+      const { getByTestId, unmount } = render(
         <BudgetBandBar min={min} max={max} value="81.00" label="X" />,
       );
-      return [...container.querySelectorAll<HTMLElement>(".h-1")].reduce(
-        (acc, el) => acc + parseFloat(el.style.width),
-        0,
-      );
+      const w = parseFloat(getByTestId("fill").style.width);
+      unmount();
+      return w;
     };
-    expect(reach("68.00", "95.00")).toBeCloseTo(67.5);  // 81 de 120
+    expect(reach("68.00", "95.00")).toBeCloseTo(67.5); // 81 de 120
     expect(reach("20.00", "30.00")).toBeCloseTo(67.5);
   });
 
-  /** Decisión explícita, y revierte la regla vieja ("nunca rojo"): pasarse
-   *  fuerte del plan es lo único de esta página que tiene que verse de lejos. */
-  it("pasarse fuerte pinta el paso rojo de la rampa", () => {
-    const { container } = render(
-      <BudgetBandBar min="40.00" max="60.00" value="120.00" label="Roma" />,
-    );
-    expect(container.querySelector(".bg-heat-far")).toBeTruthy();
+  it("lleva una sola marca, en el máximo del plan", () => {
+    render(<BudgetBandBar min="40.00" max="60.00" value="90.00" label="X" />);
+    expect(screen.getAllByTestId("limit")).toHaveLength(1);
+    expect(screen.getByTestId("limit").style.left).toContain("50%"); // 60 de 120
   });
 
-  it("adentro del plan la rampa es verde, no roja", () => {
-    const { container } = render(
-      <BudgetBandBar min="40.00" max="60.00" value="45.00" label="Praga" />,
-    );
-    expect(container.querySelector(".bg-heat-plan")).toBeTruthy();
-    expect(container.querySelector(".bg-heat-far")).toBeNull();
-  });
-
-  it("fuera del eje marca el tope: si no, USD 120 y USD 300 se ven igual", () => {
-    const cap = (value: string) => {
-      const { container } = render(
-        <BudgetBandBar min="40.00" max="60.00" value={value} label="X" />,
-      );
-      return container.querySelector(".inset-y-0.right-0");
-    };
-    expect(cap("300.00")).toBeTruthy();
-    expect(cap("90.00")).toBeNull();
+  it("pasarse fuerte pinta el paso rojo; adentro del plan, el verde", () => {
+    const { rerender } = render(<BudgetBandBar min="40.00" max="60.00" value="120.00" label="Roma" />);
+    expect(screen.getByTestId("fill").className).toContain("bg-heat-far");
+    rerender(<BudgetBandBar min="40.00" max="60.00" value="45.00" label="Praga" />);
+    expect(screen.getByTestId("fill").className).toContain("bg-heat-plan");
   });
 
   /** Una banda de ancho cero es el modelo de target único de antes, y CLAUDE.md
-   *  la declara el caso de no-regresión del presupuesto. Los tres postes (piso,
-   *  objetivo, techo) caen en el mismo %, así que keyearlos por posición daba
-   *  tres keys idénticas: React lo reporta como error y avisa que duplicar u
-   *  omitir hijos es comportamiento no soportado. */
-  it("con min === max dibuja los tres postes sin keys duplicadas", () => {
-    const errors: unknown[] = [];
-    const spy = vi.spyOn(console, "error").mockImplementation((...a) => errors.push(a));
-    const { container } = render(
-      <BudgetBandBar min="80.00" max="80.00" value="80.00" label="Londres" />,
-    );
-    spy.mockRestore();
-
-    expect(container.querySelectorAll(':scope > div > span[aria-hidden="true"]')).toHaveLength(3);
-    expect(errors.flat().join(" ")).not.toMatch(/same key/i);
+   *  la declara el caso de no-regresión del presupuesto. */
+  it("con min === max sigue siendo una barra válida", () => {
+    render(<BudgetBandBar min="80.00" max="80.00" value="80.00" label="Londres" />);
+    expect(screen.getByTestId("fill").className).toContain("bg-heat-plan");
   });
 
   it("no renderiza nada con una banda no numérica", () => {

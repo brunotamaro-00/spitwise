@@ -84,7 +84,7 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
           <div className="mt-5 border-t border-white/20 pt-4">
             <div className="flex items-baseline justify-between gap-3 text-sm text-white/85">
               <span>
-                Gastaron{" "}
+                Gastaste{" "}
                 <span className="font-tabular font-semibold text-white">
                   {formatUsd(stay.spentUsd, "whole")}
                 </span>
@@ -92,13 +92,17 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
               {/* El veredicto sigue midiendo el RITMO contra la banda, no el
                   pote: son dos preguntas distintas y mezclarlas haría que una
                   parada cara pero corta se pinte como desastre. */}
-              <BandBadge
-                position={c.band_position}
-                edgeDeltaPct={c.edge_delta_pct}
-                min={c.target_min_usd}
-                max={c.target_max_usd}
-                value={c.living_per_day_usd}
-              />
+              {/* Pasado de pote no va: el número grande ya lo dice, y un segundo
+                  desvío con otra cuenta al lado solo confunde. */}
+              {stay.kind === "left" && (
+                <BandBadge
+                  wordOnly
+                  position={c.band_position}
+                  min={c.target_min_usd}
+                  max={c.target_max_usd}
+                  value={c.living_per_day_usd}
+                />
+              )}
             </div>
             <div className="mt-2.5">
               <StayEnvelopeBar
@@ -111,7 +115,7 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
                 queda: el plan como banda (57–83 por día) y el plan devengado
                 hasta hoy eran dos conceptos más para alguien que entra de cero,
                 y el veredicto ya viaja en una palabra en el badge. */}
-            <p className="mt-2 text-note text-white/85">
+            <p className="mt-2 text-sm text-white/85">
               de los <span className="font-tabular">{formatUsd(stay.envelopeUsd, "whole")}</span>{" "}
               del plan de {c.city_name}
             </p>
