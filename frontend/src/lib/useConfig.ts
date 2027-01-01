@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getConfig, getPublicConfig } from "@/api/config";
+import { locale } from "@/i18n";
+
+/** Link a Andiamo en el idioma que se está viendo. Sin `?lang=`, Andiamo elige
+ *  por su cuenta, según el país. */
+export function andiamoLink(base: string, path = "/"): string {
+  return `${base.replace(/\/$/, "")}${path}?lang=${locale}`;
+}
 
 /** URL pública de Andiamo para deep links; null si no está configurada.
  *  Cacheado para siempre (y persistido en localStorage): funciona offline. */

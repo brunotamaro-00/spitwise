@@ -2,7 +2,7 @@ import { FlaskConical } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
 import { t } from "@/i18n";
-import { usePublicConfig } from "@/lib/useConfig";
+import { andiamoLink, usePublicConfig } from "@/lib/useConfig";
 
 /** Barra fina del deploy público (demo.spitwise.lat). Se monta arriba de todo,
  *  incluida /login, que es donde aterriza quien llega desde el CV.
@@ -40,7 +40,7 @@ export default function DemoBanner() {
       <span className="text-meta font-medium">{t.demo.note}</span>
       {config.andiamo_url ? (
         <a
-          href={config.andiamo_url}
+          href={andiamoLink(config.andiamo_url)}
           className="focus-ring relative rounded text-meta font-bold underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-['']"
         >
           {t.demo.andiamo}

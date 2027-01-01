@@ -32,7 +32,7 @@ import { useToast } from "@/components/ui/Toast";
 import { locale, t } from "@/i18n";
 import { cityLabel, countryLabel, descriptionLabel } from "@/i18n/data";
 import { formatAmount, formatDayHeader, formatShortDate, formatUsd, parseMoney } from "@/lib/format";
-import { useAndiamoUrl } from "@/lib/useConfig";
+import { andiamoLink, useAndiamoUrl } from "@/lib/useConfig";
 import { dayTotalShare, groupByDay } from "@/lib/groupByDay";
 import { invalidateLedger } from "@/lib/queryClient";
 import { useMe } from "@/lib/useMe";
@@ -286,7 +286,7 @@ export default function Cities() {
             </div>
             {single && andiamoUrl && (
               <a
-                href={`${andiamoUrl}/stops/${single.slug}`}
+                href={andiamoLink(andiamoUrl, `/stops/${single.slug}`)}
                 target="_blank"
                 rel="noopener"
                 className="focus-ring-inverse ml-auto flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/25"
