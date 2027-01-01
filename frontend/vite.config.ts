@@ -23,5 +23,5 @@ export default defineConfig({
   server: { proxy: { "/api": "http://localhost:8000", "/webhooks": "http://localhost:8000" } },
   // Leído por vitest; el tipo de vite 8 (rolldown) no lo declara.
   // @ts-expect-error vitest-only key
-  test: { environment: "jsdom", globals: true },
+  test: { environment: "jsdom", globals: true, setupFiles: "./src/test/setup.ts" },
 });

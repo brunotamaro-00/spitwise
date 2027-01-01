@@ -1,6 +1,7 @@
 import { CalendarDays, Moon, ReceiptText } from "lucide-react";
 
 import { HeroSegments, HeroStats } from "@/components/ui/Hero";
+import { t } from "@/i18n";
 import { formatAmount, parseMoney } from "@/lib/format";
 import type { CityPace, CitySummary, TripPace } from "@/types";
 
@@ -16,7 +17,7 @@ export function CityStats({ c }: { c: CityPace }) {
     <div className="mt-5">
       {sleep + live > 0 && (
         <HeroSegments
-          label="Cómo se reparte tu gasto por día entre dormir y vivir"
+          label={t.cities.splitBar}
           segments={[
             { key: "sleep", weight: sleep, className: "bg-white" },
             { key: "live", weight: live, className: "bg-brick-soft" },
@@ -25,9 +26,9 @@ export function CityStats({ c }: { c: CityPace }) {
       )}
       <HeroStats
         items={[
-          { label: "Por día", Icon: CalendarDays, ...usd(c.per_day_usd ?? "0") },
-          { label: "Dormir", dot: "bg-white", ...usd(c.lodging_per_night_usd ?? "0") },
-          { label: "Vivir", dot: "bg-brick-soft", ...usd(c.other_per_day_usd ?? "0") },
+          { label: t.cities.perDay, Icon: CalendarDays, ...usd(c.per_day_usd ?? "0") },
+          { label: t.cities.sleeping, dot: "bg-white", ...usd(c.lodging_per_night_usd ?? "0") },
+          { label: t.cities.living, dot: "bg-brick-soft", ...usd(c.other_per_day_usd ?? "0") },
         ]}
       />
     </div>
@@ -45,14 +46,14 @@ export function TripStats({ pace, summary, picking }: {
     <div className="mt-5 border-t border-white/15">
       <HeroStats
         items={[
-          { label: summary.movement_count === 1 ? "Movimiento" : "Movimientos", Icon: ReceiptText, value: String(summary.movement_count) },
-          { label: summary.days === 1 ? "Noche" : "Noches", Icon: Moon, value: String(summary.days) },
+          { label: t.cities.movements(summary.movement_count), Icon: ReceiptText, value: String(summary.movement_count) },
+          { label: t.cities.nights(summary.days), Icon: Moon, value: String(summary.days) },
           // Todo el viaje: el mismo ritmo que la tarjeta de arriba (solo días
           // vividos, sin generales). Con varias ciudades elegidas es otra
           // cuenta, total sobre noches, y se llama distinto.
           picking
-            ? { label: "Por noche", Icon: CalendarDays, ...usd(summary.avg_per_day_usd ?? "0") }
-            : { label: "Por día", Icon: CalendarDays, ...usd(pace.trip.avg_per_day_usd) },
+            ? { label: t.cities.perNight, Icon: CalendarDays, ...usd(summary.avg_per_day_usd ?? "0") }
+            : { label: t.cities.perDay, Icon: CalendarDays, ...usd(pace.trip.avg_per_day_usd) },
         ]}
       />
     </div>

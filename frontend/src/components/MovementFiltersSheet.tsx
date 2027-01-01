@@ -7,6 +7,8 @@ import DateRangeField from "@/components/ui/DateRangeField";
 import { Label } from "@/components/ui/Field";
 import Modal, { SaveBar } from "@/components/ui/Modal";
 import Switch from "@/components/ui/Switch";
+import { t } from "@/i18n";
+import { categoryLabel, cityLabel } from "@/i18n/data";
 import { categoryBg, categoryColor, categoryIcon } from "@/lib/chartTheme";
 import type { Category } from "@/types";
 
@@ -24,7 +26,6 @@ export type CityOption = { name: string; flag: string | null };
 /** Valor centinela para el filtro de gastos sin parada (General / Sin ciudad).
  *  No colisiona con ningún `city_name` real (siempre derivado de un Stop). */
 export const NO_CITY = "__general__";
-export const NO_CITY_LABEL = "Sin ciudad";
 
 const chipBase =
   "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors focus-ring";
@@ -46,23 +47,23 @@ export default function MovementFiltersSheet({
   onClose: () => void;
 }) {
   return (
-    <Modal title="Filtros" onClose={onClose}>
+    <Modal title={t.filters.title} onClose={onClose}>
       <div className="flex flex-col gap-5 pb-4">
         <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 p-4">
           <div>
-            <p className="text-sm font-semibold text-ink">Solo lo que te toca</p>
-            <p className="mt-0.5 text-sm text-ink-3">Oculta lo que no te involucra</p>
+            <p className="text-sm font-semibold text-ink">{t.filters.onlyMine}</p>
+            <p className="mt-0.5 text-sm text-ink-3">{t.filters.onlyMineNote}</p>
           </div>
           <Switch
             checked={filters.onlyMine}
             onChange={(v) => onChange({ onlyMine: v })}
-            label="Solo lo que te toca"
+            label={t.filters.onlyMine}
           />
         </div>
 
         {categories.length > 0 && (
           <div className="flex flex-col gap-2">
-            <Label id="filter-cat-label">Categoría</Label>
+            <Label id="filter-cat-label">{t.category.label}</Label>
             <div role="group" aria-labelledby="filter-cat-label" className="flex flex-wrap gap-1.5">
               {categories.map((c) => {
                 const active = filters.categoryId === String(c.id);
@@ -82,7 +83,7 @@ export default function MovementFiltersSheet({
                     } : undefined}
                   >
                     <Icon size={14} strokeWidth={2} aria-hidden="true" />
-                    {c.name}
+                    {categoryLabel(c.name)}
                   </motion.button>
                 );
               })}
@@ -92,7 +93,7 @@ export default function MovementFiltersSheet({
 
         {cities.length > 0 && (
           <div className="flex flex-col gap-2">
-            <Label id="filter-city-label">Ciudad</Label>
+            <Label id="filter-city-label">{t.filters.city}</Label>
             <div role="group" aria-labelledby="filter-city-label" className="flex flex-wrap gap-1.5">
               {cities.map((c) => {
                 const active = filters.city === c.name;
@@ -109,7 +110,7 @@ export default function MovementFiltersSheet({
                     {isNone
                       ? <MapPinOff size={14} strokeWidth={2} aria-hidden="true" />
                       : c.flag && <Flag flag={c.flag} className="text-sm leading-none" />}
-                    {isNone ? NO_CITY_LABEL : c.name}
+                    {isNone ? t.filters.noCity : cityLabel(c.name)}
                   </motion.button>
                 );
               })}
@@ -118,7 +119,7 @@ export default function MovementFiltersSheet({
         )}
 
         <div className="flex flex-col gap-2">
-          <Label id="filter-dates-label">Fechas</Label>
+          <Label id="filter-dates-label">{t.filters.dates}</Label>
           <DateRangeField
             from={filters.from}
             to={filters.to}
@@ -130,10 +131,10 @@ export default function MovementFiltersSheet({
       <SaveBar>
       <div className="flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={onClear} disabled={activeCount === 0}>
-          Limpiar
+          {t.common.clear}
         </Button>
         <Button className="flex-1" onClick={onClose}>
-          Listo
+          {t.common.done}
         </Button>
       </div>
       </SaveBar>

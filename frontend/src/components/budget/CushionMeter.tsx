@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { formatUsd } from "@/lib/format";
 
 /** Lo gastado contra lo que el plan ya había separado, en una sola barra.
@@ -33,10 +34,9 @@ export default function CushionMeter({
       <div
         className="relative flex h-4 items-center"
         role="img"
-        aria-label={
-          `Gastaste ${formatUsd(String(spent), "whole")} de los ` +
-          `${formatUsd(String(planned), "whole")} que el plan separó hasta hoy`
-        }
+        aria-label={t.budget.cushionBar(
+          formatUsd(String(spent), "whole"), formatUsd(String(planned), "whole"),
+        )}
       >
         <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
           {/* El hueco, tintado: entre lo gastado y el poste está el colchón.

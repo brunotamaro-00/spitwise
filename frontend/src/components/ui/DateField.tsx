@@ -1,12 +1,8 @@
 import { Calendar, X } from "lucide-react";
 
+import { t } from "@/i18n";
 import { cn } from "@/lib/cn";
-
-/** "2026-08-03" → "03/08/2026" (sin pasar por Date: evita el corrimiento de TZ). */
-function display(value: string): string {
-  const [y, m, d] = value.split("-");
-  return `${d}/${m}/${y}`;
-}
+import { formatFullDate } from "@/lib/format";
 
 /** Campo de fecha con el picker NATIVO del sistema. El `<input type="date">`
  *  de iOS no muestra placeholder cuando está vacío (queda una caja muda) y
@@ -16,7 +12,7 @@ function display(value: string): string {
  *  de iOS / el calendario del browser. Con valor aparece una X para volver a
  *  vacío (que cada pantalla interpreta: "cualquiera", "hoy", etc.). */
 export default function DateField({
-  value, onChange, placeholder = "Elegir fecha", min, max, className, "aria-label": ariaLabel,
+  value, onChange, placeholder = t.dates.pick, min, max, className, "aria-label": ariaLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -36,7 +32,7 @@ export default function DateField({
       >
         <Calendar size={14} strokeWidth={2} className="shrink-0 text-ink-3" />
         {value ? (
-          <span className="truncate font-tabular text-ink">{display(value)}</span>
+          <span className="truncate font-tabular text-ink">{formatFullDate(value)}</span>
         ) : (
           <span className="truncate text-ink-3">{placeholder}</span>
         )}
@@ -56,7 +52,7 @@ export default function DateField({
       {value && (
         <button
           type="button"
-          aria-label="Borrar fecha"
+          aria-label={t.dates.clear}
           onClick={() => onChange("")}
           className="animate-fade-in absolute inset-y-0 right-0 z-10 flex w-11 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:text-ink focus-ring"
         >

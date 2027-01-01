@@ -29,6 +29,8 @@ import SectionHeader from "@/components/ui/SectionHeader";
 import Skeleton from "@/components/ui/Skeleton";
 import SkeletonReveal from "@/components/ui/SkeletonReveal";
 import { useToast } from "@/components/ui/Toast";
+import { locale, t } from "@/i18n";
+import { cityLabel, countryLabel, descriptionLabel } from "@/i18n/data";
 import { formatAmount, formatDayHeader, formatShortDate, formatUsd, parseMoney } from "@/lib/format";
 import { useAndiamoUrl } from "@/lib/useConfig";
 import { dayTotalShare, groupByDay } from "@/lib/groupByDay";
@@ -41,7 +43,9 @@ const FIRST = 10;
 
 function fmtRange(a: string | null, b: string | null): string | null {
   if (!a && !b) return null;
-  const f = (s: string | null) => (s ? formatDayHeader(s) : "…");
+  // En inglés el día de la semana suma otra coma ("Wed, Sep 23") y no entra.
+  const format = locale === "es" ? formatDayHeader : formatShortDate;
+  const f = (s: string | null) => (s ? format(s) : "…");
   return `${f(a)} – ${f(b)}`;
 }
 
@@ -53,14 +57,13 @@ function shortRange(a: string | null, b: string | null): string | null {
 
 /** Sub-línea de la chip según el estado de la parada. */
 function chipStatusLine(c: CityPace): string {
-  if (c.is_archived) return "Archivada";
+  if (c.is_archived) return t.cities.archived;
   // "reservado" aclara que el monto de arriba es lo ya cargado, no un ritmo.
   if (c.status === "future") {
-    const noches = `${c.nights} noche${c.nights === 1 ? "" : "s"}`;
-    return parseMoney(c.total_usd) > 0 ? `Reservado, ${noches}` : `Próxima, ${noches}`;
+    return parseMoney(c.total_usd) > 0 ? t.cities.booked(c.nights) : t.cities.upcoming(c.nights);
   }
-  if (c.status === "current") return `En curso, día ${c.elapsed_nights}/${c.nights}`;
-  return shortRange(c.arrival_date, c.departure_date) ?? `${c.movement_count} mov.`;
+  if (c.status === "current") return t.cities.current(c.elapsed_nights, c.nights);
+  return shortRange(c.arrival_date, c.departure_date) ?? t.cities.countShort(c.movement_count);
 }
 
 export default function Cities() {
@@ -81,9 +84,9 @@ export default function Cities() {
       invalidateLedger(qc);
       setToDelete(null);
       setDeleteErr(null);
-      toast("success", "Movimiento borrado");
+      toast("success", t.movement.deleted);
     },
-    onError: (e) => setDeleteErr(errorDetail(e, "No se pudo borrar. Probá de nuevo.")),
+    onError: (e) => setDeleteErr(errorDetail(e, t.errors.delete)),
   });
 
   const { data: pace, isLoading: loadingPace, isError: errPace, refetch: refetchPace } = useQuery({
@@ -170,10 +173,10 @@ export default function Cities() {
   const range = single ? fmtRange(single.arrival_date, single.departure_date) : null;
   const heading =
     selected.length === 0
-      ? "Todas las ciudades"
+      ? t.cities.all
       : selected.length === 1
-        ? single?.name ?? singlePace?.city_name ?? selected[0]
-        : `${selected.length} ciudades`;
+        ? cityLabel(single?.name ?? singlePace?.city_name ?? selected[0])
+        : t.cities.some(selected.length);
   const flag = single?.country_flag ?? singlePace?.country_flag;
 
   // Vista compuesta de UNA selección (no secciones independientes como el
@@ -182,7 +185,7 @@ export default function Cities() {
   if (cityError) {
     return (
       <div className="flex flex-col gap-5">
-        <PageHeader title="Ciudades" />
+        <PageHeader title={t.cities.title} />
         <ErrorState onRetry={retryCity} />
       </div>
     );
@@ -190,7 +193,7 @@ export default function Cities() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Ciudades" />
+      <PageHeader title={t.cities.title} />
 
       {/* Itinerario: una tarjeta por parada, en el orden del viaje, con su
           $/día (alojamiento prorrateado) — comparable entre estadías. */}
@@ -207,13 +210,12 @@ export default function Cities() {
                 : "focus-ring bg-surface text-ink-2 soft-card hover:bg-surface-2"
             }`}
           >
-            <span className="text-sm font-bold">Todo el viaje</span>
+            <span className="text-sm font-bold">{t.cities.wholeTrip}</span>
             <span className={`text-base font-bold leading-tight font-tabular ${selected.length === 0 ? "text-white" : "text-ink"}`}>
-              {pace?.trip.avg_per_day_usd ? `${formatUsd(pace.trip.avg_per_day_usd, "whole")}/día` : "—"}
+              {pace?.trip.avg_per_day_usd ? t.money.rate(formatUsd(pace.trip.avg_per_day_usd, "whole")) : "—"}
             </span>
             <span className={`text-meta font-medium ${selected.length === 0 ? "text-white/85" : "text-ink-3"}`}>
-              {pace?.trip.status === "not_started" ? "Previsto, " : ""}
-              {cities.length} paradas
+              {t.cities.stops(cities.length, pace?.trip.status === "not_started")}
             </span>
           </motion.button>
           {cities.map((c) => {
@@ -236,12 +238,12 @@ export default function Cities() {
                   {c.country_flag && <Flag flag={c.country_flag} className="shrink-0 text-sm leading-none" />}
                   {/* min-w-0: sin esto el flex item no baja de su ancho de
                       contenido y `truncate` nunca llega a cortar. */}
-                  <span className="min-w-0 truncate">{c.city_name}</span>
+                  <span className="min-w-0 truncate">{cityLabel(c.city_name)}</span>
                   {c.is_archived && (
                     <Archive
                       size={14}
                       strokeWidth={2}
-                      aria-label="Ciudad archivada"
+                      aria-label={t.cities.archivedLabel}
                       className={`shrink-0 ${active ? "text-white/85" : "text-ink-3"}`}
                     />
                   )}
@@ -250,7 +252,7 @@ export default function Cities() {
                     ya se puede comparar el ritmo previsto contra el resto del
                     viaje. Que sea una proyección lo dice la línea "reservado". */}
                 <span className={`text-base font-bold leading-tight font-tabular ${active ? "text-white" : "text-ink"}`}>
-                  {c.per_day_usd && parseMoney(c.per_day_usd) > 0 ? `${formatUsd(c.per_day_usd, "whole")}/día` : "—"}
+                  {c.per_day_usd && parseMoney(c.per_day_usd) > 0 ? t.money.rate(formatUsd(c.per_day_usd, "whole")) : "—"}
                 </span>
                 {/* ink-3, no ink-faint: los chips futuros son surface-2, donde
                     ink-faint no llega a 4.5:1. */}
@@ -276,7 +278,7 @@ export default function Cities() {
               <h2 className="font-display text-2xl leading-none">{heading}</h2>
               {(range || single?.country) && (
                 <p className="mt-1 text-sm text-white/85">
-                  {single?.country}
+                  {single?.country && countryLabel(single.country)}
                   {single?.country && range ? ", " : ""}
                   {range}
                 </p>
@@ -298,7 +300,7 @@ export default function Cities() {
               skeleton sobre el espresso (regla de system.md). */}
           {summary && pace && (selected.length !== 1 || singlePace) ? (
             <>
-              <p className="mt-5 text-sm text-white/85">Tu gasto</p>
+              <p className="mt-5 text-sm text-white/85">{t.cities.yourSpending}</p>
               <p className="mt-1 font-display text-5xl leading-none tracking-display font-tabular">
                 <AnimatedUsd value={summary.total_usd} />
               </p>
@@ -308,8 +310,7 @@ export default function Cities() {
                 <>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                     <p className="text-sm text-white/85">
-                      {summary.movement_count} movimiento{summary.movement_count === 1 ? "" : "s"} en{" "}
-                      {summary.days} noche{summary.days === 1 ? "" : "s"}
+                      {t.cities.countInNights(summary.movement_count, summary.days)}
                     </p>
                     <DeltaBadge pct={singlePace.delta_vs_trip_pct} />
                   </div>
@@ -321,7 +322,7 @@ export default function Cities() {
             </>
           ) : (
             <div aria-busy="true" className="mt-5">
-              <span role="status" className="sr-only">Cargando…</span>
+              <span role="status" className="sr-only">{t.common.loading}</span>
               <div className="animate-skeleton h-12 w-44 rounded-lg bg-white/20" />
               <div className="animate-skeleton mt-6 h-16 w-full rounded-lg bg-white/15" />
             </div>
@@ -351,7 +352,7 @@ export default function Cities() {
 
       {/* Detalle de movimientos */}
       <div>
-        <SectionHeader className="mb-1">Movimientos</SectionHeader>
+        <SectionHeader className="mb-1">{t.movement.title}</SectionHeader>
         <SkeletonReveal
           ready={!loadingMovs}
           skeleton={
@@ -362,7 +363,7 @@ export default function Cities() {
         >
           {() => movements.length === 0 ? (
           <Card>
-            <EmptyState title="Sin movimientos" description="No hay gastos para esta selección." />
+            <EmptyState title={t.movement.emptySelectionTitle} description={t.movement.emptySelectionDescription} />
           </Card>
           ) : (
           <>
@@ -386,7 +387,7 @@ export default function Cities() {
                 className="mt-4 w-full"
                 onClick={() => setExpandedFor(selectionKey)}
               >
-                Ver los {movements.length} movimientos
+                {t.movement.seeAll(movements.length)}
               </Button>
             )}
           </>
@@ -408,8 +409,11 @@ export default function Cities() {
       {editOpen && <AddMovementDialog editing={editing} onClose={() => setEditOpen(false)} />}
       {toDelete && (
         <ConfirmDialog
-          title="Borrar movimiento"
-          message={`¿Borrar "${toDelete.description || toDelete.type}" (${toDelete.currency} ${formatAmount(toDelete.amount)})?`}
+          title={t.movement.deleteTitle}
+          message={t.movement.deleteMessage(
+            toDelete.description ? descriptionLabel(toDelete.description) : t.movement.oneLower,
+            `${toDelete.currency} ${formatAmount(toDelete.amount)}`,
+          )}
           busy={del.isPending}
           error={deleteErr}
           onConfirm={() => del.mutate(toDelete)}

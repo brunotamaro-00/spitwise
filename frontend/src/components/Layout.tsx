@@ -9,17 +9,19 @@ import AddMovementDialog from "@/components/AddMovementDialog";
 import PersonProvider, { PersonButton } from "@/components/PersonSwitcher";
 import { CountBadge } from "@/components/ui/Badge";
 import { Wordmark } from "@/components/ui/Brand";
+import { t } from "@/i18n";
 import { DURATION, EASE_SMOOTH_OUT, SPRING_SLIDE } from "@/lib/motion";
 import { needsConfirmation } from "@/lib/share";
 import { useTripToday } from "@/lib/useTripToday";
 import { useOnline } from "@/lib/useOnline";
 import { usePullToRefresh } from "@/lib/usePullToRefresh";
 
-const TABS = [
-  { to: "/", label: "Inicio", Icon: House },
-  { to: "/presupuesto", label: "Presupuesto", Icon: Target },
-  { to: "/ciudades", label: "Ciudades", Icon: Map },
-  { to: "/movimientos", label: "Movimientos", Icon: ListOrdered },
+/** Función y no constante: los nombres se leen al renderizar, en el idioma actual. */
+const tabs = () => [
+  { to: "/", label: t.nav.home, Icon: House },
+  { to: "/presupuesto", label: t.nav.budget, Icon: Target },
+  { to: "/ciudades", label: t.nav.cities, Icon: Map },
+  { to: "/movimientos", label: t.nav.movements, Icon: ListOrdered },
 ];
 
 export default function Layout() {
@@ -47,7 +49,7 @@ export default function Layout() {
         if ("vibrate" in navigator) navigator.vibrate?.(10);
         setAdding(true);
       }}
-      aria-label="Agregar movimiento"
+      aria-label={t.form.addTitle}
       whileTap={{ scale: 0.94 }}
       transition={SPRING_SLIDE}
       className={`focus-ring h-[3.75rem] w-[3.75rem] shrink-0 cursor-pointer items-center justify-center rounded-full bg-brick text-white transition-colors hover:bg-brick-hover soft-float ${className}`}
@@ -64,26 +66,26 @@ export default function Layout() {
         href="#contenido"
         className="focus-ring sr-only rounded-lg soft-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-(--z-toast) focus:block focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink"
       >
-        Saltar al contenido
+        {t.nav.skip}
       </a>
       {/* Sidebar (desktop) */}
       <aside className="fixed bottom-0 left-0 top-(--banner-h) z-(--z-sidebar) hidden w-60 flex-col bg-surface px-4 py-6 lg:flex">
         <NavLink
           to="/"
           end
-          aria-label="Ir al inicio"
+          aria-label={t.nav.goHome}
           className="flex items-center gap-3 rounded-lg px-2 transition-opacity hover:opacity-80 focus-ring"
         >
           <img src="/brand/mark-tile-192.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 object-contain drop-shadow-sm" />
           <div>
             <Wordmark className="text-wordmark" />
             <p className="mt-0.5 text-meta font-medium text-ink-3">
-              Europa 2026
+              {t.trip}
             </p>
           </div>
         </NavLink>
-        <nav aria-label="Secciones" className="mt-8 flex flex-col gap-1">
-          {TABS.map(({ to, label, Icon }) => (
+        <nav aria-label={t.nav.sections} className="mt-8 flex flex-col gap-1">
+          {tabs().map(({ to, label, Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -100,7 +102,7 @@ export default function Layout() {
                 <CountBadge
                   count={confirmCount}
                   className="ml-auto"
-                  aria-label={`${confirmCount} por confirmar`}
+                  aria-label={t.nav.toConfirm(confirmCount)}
                 />
               )}
             </NavLink>
@@ -117,14 +119,14 @@ export default function Layout() {
             className="flex items-center justify-center gap-2 bg-espresso px-4 py-1.5 text-meta font-semibold text-espresso-ink"
           >
             <CloudOff size={14} strokeWidth={2} aria-hidden="true" />
-            Sin conexión. Son los últimos datos guardados.
+            {t.nav.offline}
           </div>
         )}
         {/* Indicador de pull-to-refresh (solo aparece al tirar o refrescar). */}
         {(pull > 0 || refreshing) && (
           <div
             role="status"
-            aria-label="Actualizando datos"
+            aria-label={t.nav.refreshing}
             className="flex justify-center overflow-hidden lg:hidden"
             style={{ height: refreshing ? 44 : pull * 0.4 }}
           >
@@ -157,10 +159,10 @@ export default function Layout() {
       {/* Barra flotante (mobile), con el + al lado: así nunca tapa un monto. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-nav) flex justify-center gap-2 bg-linear-to-t from-canvas from-35% to-transparent px-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-8 lg:hidden">
         <nav
-          aria-label="Navegación inferior"
+          aria-label={t.nav.bottom}
           className="pointer-events-auto flex min-w-0 max-w-md flex-1 rounded-[1.875rem] bg-surface p-1.5 soft-float"
         >
-          {TABS.map(({ to, label, Icon }) => (
+          {tabs().map(({ to, label, Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -189,7 +191,7 @@ export default function Layout() {
                         count={confirmCount}
                         size="sm"
                         className="absolute -right-3 -top-1.5"
-                        aria-label={`${confirmCount} por confirmar`}
+                        aria-label={t.nav.toConfirm(confirmCount)}
                       />
                     )}
                   </span>

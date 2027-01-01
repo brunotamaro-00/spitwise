@@ -1,4 +1,5 @@
 import type { BadgeTone } from "@/components/ui/Badge";
+import { t } from "@/i18n";
 import { formatUsd, parseMoney } from "@/lib/format";
 import type {
   BandPosition,
@@ -124,11 +125,11 @@ export function bandLabel(
   level?: BandLevel | null,
 ): string | null {
   if (position == null) return null;
-  if (position === "under") return "ahorrando";
-  if (position === "in") return level === "edge" ? "al límite" : "en plan";
+  if (position === "under") return t.budget.saving;
+  if (position === "in") return level === "edge" ? t.budget.atLimit : t.budget.onPlan;
   return overUsd == null || Math.round(overUsd) <= 0
-    ? "pasado"
-    : `${formatUsd(String(overUsd), "whole")} más que el plan`;
+    ? t.budget.over
+    : t.budget.overBy(formatUsd(String(overUsd), "whole"));
 }
 
 /** Porcentajes 0..100 de la barra sobre el eje fijo de `BAR_MAX_USD`: dónde cae
@@ -154,14 +155,14 @@ export function categoryPerDay(m: {
   delta_per_day_usd: string | null;
 }): { rate: string; delta: string | null } | null {
   if (m.per_day_usd == null) return null;
-  const rate = `${formatUsd(m.per_day_usd, "whole")}/día`;
+  const rate = t.money.rate(formatUsd(m.per_day_usd, "whole"));
   const d = m.delta_per_day_usd == null ? null : parseMoney(m.delta_per_day_usd);
   if (d == null) return { rate, delta: null };
-  if (Math.round(Math.abs(d)) === 0) return { rate, delta: "igual que tu promedio" };
+  if (Math.round(Math.abs(d)) === 0) return { rate, delta: t.budget.sameAsAverage };
   const signo = d > 0 ? "+" : "−";
   return {
     rate,
-    delta: `${signo}${formatUsd(String(Math.abs(d)), "whole")} vs tu promedio`,
+    delta: t.budget.vsAverage(`${signo}${formatUsd(String(Math.abs(d)), "whole")}`),
   };
 }
 
@@ -244,7 +245,7 @@ export function tripCostRead(c: TripCost): {
   const projected = c.basis === "projected";
   return {
     amountUsd: c.total_usd,
-    label: projected ? "costo estimado del viaje" : "comprometido hasta hoy",
+    label: projected ? t.budget.estimatedCost : t.budget.committed,
     // El total lleva estimación si se proyectó el vivir o si hay noches sin
     // reservar puestas a precio: cualquiera de las dos ya lo vuelve un estimado.
     estimated: projected || c.lodging_is_estimated,
@@ -260,13 +261,13 @@ export function tripCostRead(c: TripCost): {
  *  faltantes pierde la parte "estimado", porque ahí no se estimó nada. */
 export function lodgingCoverage(f: FixedBlock, cost: TripCost): string | null {
   if (f.total_nights === 0) return null;
-  if (f.booked_nights === 0) return "todavía sin reservas cargadas";
+  if (f.booked_nights === 0) return t.budget.noBookings;
   const noches =
     f.booked_nights >= f.total_nights
-      ? `las ${f.total_nights} noches reservadas`
-      : `${f.booked_nights} de ${f.total_nights} noches reservadas`;
+      ? t.budget.allBooked(f.total_nights)
+      : t.budget.someBooked(f.booked_nights, f.total_nights);
   if (!cost.lodging_is_estimated || f.per_night_usd == null) return noches;
-  return `${noches} · ${formatUsd(f.per_night_usd, "whole")}/noche estimado`;
+  return `${noches} · ${t.budget.estimatedNight(formatUsd(f.per_night_usd, "whole"))}`;
 }
 
 /* ----------------------------------------------------------- cobertura --- */
@@ -278,26 +279,25 @@ export function coverageLine(
   total: number,
   uncoveredNames: string[],
 ): { complete: boolean; text: string } {
-  if (total === 0) return { complete: false, text: "Todavía no hay itinerario" };
+  if (total === 0) return { complete: false, text: t.budget.noItinerary };
   if (covered === 0) {
-    return { complete: false, text: "Ninguna parada tiene plan todavía" };
+    return { complete: false, text: t.budget.noneCovered };
   }
   if (covered >= total) {
-    return { complete: true, text: `Las ${total} noches del viaje tienen plan` };
+    return { complete: true, text: t.budget.allCovered(total) };
   }
-  const faltan = total - covered;
-  const noches = `${faltan} noche${faltan === 1 ? "" : "s"} de ${total}`;
+  const noches = t.budget.uncoveredNights(total - covered, total);
   // Sin nombres (el hero del plan no los tiene a mano) el prefijo quedaba
   // colgando en un "Sin plan: · 3 noches de 108".
   if (uncoveredNames.length === 0) {
-    return { complete: false, text: `${noches} sin plan` };
+    return { complete: false, text: t.budget.uncovered(noches) };
   }
   const nombres = uncoveredNames.slice(0, 3).join(", ");
-  const resto = uncoveredNames.length > 3 ? ` y ${uncoveredNames.length - 3} más` : "";
-  return { complete: false, text: `Sin plan: ${nombres}${resto} · ${noches}` };
+  const resto = Math.max(uncoveredNames.length - 3, 0);
+  return { complete: false, text: t.budget.uncoveredIn(nombres, resto, noches) };
 }
 
 /** Texto del progreso de la parada en curso. Días, no cuenta regresiva del viaje. */
 export function stayProgress(lived: number, total: number): string {
-  return `día ${lived} de ${total}`;
+  return t.budget.stayProgress(lived, total);
 }

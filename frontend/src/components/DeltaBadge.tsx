@@ -1,5 +1,7 @@
 import Badge from "@/components/ui/Badge";
 
+import { t } from "@/i18n";
+
 /** Pill informativa "+40% vs promedio". Ámbar por encima del promedio del
  *  viaje, teal por debajo, neutra en ±10%. Nunca roja: es contexto, no alarma.
  *  Sin delta (ciudades futuras) no renderiza nada.
@@ -20,7 +22,7 @@ export default function DeltaBadge({
   return (
     <Badge tone={tone} tabular>
       {sign}
-      {rounded}%{compact ? "" : " vs promedio"}
+      {rounded}%{compact ? "" : ` ${t.pace.vsAverage}`}
     </Badge>
   );
 }

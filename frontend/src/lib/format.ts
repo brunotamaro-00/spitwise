@@ -1,3 +1,5 @@
+import { locale, t } from "@/i18n";
+
 export function parseMoney(s: string): number {
   return Number(s);
 }
@@ -6,10 +8,15 @@ export function capitalize(s: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
-/** Número con formato argentino: punto de miles, coma decimal, con `decimals`
- *  decimales fijos. */
+/** Formato de números y fechas del idioma actual: `1.234,5` en castellano,
+ *  `1,234.5` en inglés. */
+export function intlLocale(): string {
+  return locale === "es" ? "es-AR" : "en-US";
+}
+
+/** Número con el formato del idioma y `decimals` decimales fijos. */
 function formatNumber(n: number, decimals: number): string {
-  return n.toLocaleString("es-AR", {
+  return n.toLocaleString(intlLocale(), {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
@@ -48,7 +55,7 @@ export function formatAmount(s: string, precision: MoneyPrecision = "cents"): st
 /** Número sin ceros de relleno: "2", "2,5", "1.234,56". Para etiquetas cortas
  *  donde el decimal fijo es ruido (badge de cashback: "2%", no "2,00%"). */
 export function formatCompact(s: string): string {
-  return parseMoney(s).toLocaleString("es-AR", { maximumFractionDigits: 2 });
+  return parseMoney(s).toLocaleString(intlLocale(), { maximumFractionDigits: 2 });
 }
 
 /** Valor inicial del input al editar: entero => "20"; decimal => "20,50". */
@@ -56,7 +63,7 @@ export function toInputValue(s: string | null | undefined): string {
   if (s == null || s === "") return "";
   const n = Number(s);
   if (Number.isNaN(n)) return String(s);
-  return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+  return Number.isInteger(n) ? String(n) : String(n).replace(".", separators().decimal);
 }
 
 /** Hoy en formato ISO (yyyy-mm-dd) en la zona horaria LOCAL del dispositivo.
@@ -70,19 +77,30 @@ export function todayLocal(): string {
   return `${y}-${m}-${da}`;
 }
 
-/** Fecha corta "dd/mm" sin corrimiento de zona horaria (estándar de la app). */
+/** Fecha corta sin corrimiento de zona horaria: "06/08" en castellano, "Aug 6"
+ *  en inglés. Ahí el mes va con letras porque 06/08 es 6 de agosto para un
+ *  británico y 8 de junio para un estadounidense. */
 export function formatShortDate(iso: string): string {
-  const [, m, d] = iso.split("-");
-  return m && d ? `${d}/${m}` : iso;
+  const [y, m, d] = iso.split("-");
+  if (!m || !d) return iso;
+  if (locale === "es") return `${d}/${m}`;
+  return new Date(Number(y), Number(m) - 1, Number(d))
+    .toLocaleDateString(intlLocale(), { month: "short", day: "numeric" });
 }
 
-/** Encabezado de día: día de semana + fecha dd/mm ("vie 06/08"),
+/** Fecha completa: "03/08/2026" · "Aug 3, 2026". */
+export function formatFullDate(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return locale === "es" ? `${d}/${m}/${y}` : `${formatShortDate(iso)}, ${y}`;
+}
+
+/** Encabezado de día: día de semana + fecha ("vie 06/08" · "Fri, Aug 6"),
  *  sin corrimiento de zona horaria. */
 export function formatDayHeader(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
-  const weekday = new Date(y, m - 1, d).toLocaleDateString("es-AR", { weekday: "short" });
-  return `${weekday} ${formatShortDate(iso)}`;
+  const weekday = new Date(y, m - 1, d).toLocaleDateString(intlLocale(), { weekday: "short" });
+  return `${weekday}${locale === "es" ? "" : ","} ${formatShortDate(iso)}`;
 }
 
 /** Día siguiente a una fecha pura YYYY-MM-DD, en la misma escala (sin husos). */
@@ -91,44 +109,59 @@ export function nextDay(iso: string): string {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 }
 
-/** Encabezado de día de una lista: "Hoy", "Ayer" o "Vie 06/08". `today` es la
+/** Encabezado de día de una lista: "Hoy", "Ayer" o "Vie 06/08" (en inglés, "Today",
+ *  "Yesterday" o "Fri, Aug 6"). `today` es la
  *  fecha del viaje (`useTripToday`), no la del teléfono: en la demo el reloj
  *  está congelado y el del dispositivo nunca coincidiría. */
 export function formatListDay(iso: string, today: string): string {
-  if (iso === today) return "Hoy";
-  if (nextDay(iso) === today) return "Ayer";
+  if (iso === today) return t.common.today;
+  if (nextDay(iso) === today) return t.common.yesterday;
   return capitalize(formatDayHeader(iso));
 }
 
-/** Filtra la entrada de un campo de monto: solo dígitos, coma y punto.
- *  Impide tipear letras u otros símbolos, y limita a 2 decimales después de
- *  la coma (el separador decimal inequívoco en es-AR). */
-export function sanitizeAmountInput(s: string): string {
-  const t = s.replace(/[^\d.,]/g, "");
-  const comma = t.lastIndexOf(",");
-  if (comma === -1) return t;
-  const decimals = t.slice(comma + 1).replace(/[.,]/g, "");
-  return t.slice(0, comma + 1) + decimals.slice(0, 2);
+/** Separadores con los que se escribe un monto en el idioma actual. */
+function separators(): { decimal: string; thousands: string } {
+  return locale === "es"
+    ? { decimal: ",", thousands: "." }
+    : { decimal: ".", thousands: "," };
 }
 
-/** Puntos usados como separador de MILES, sin coma decimal a la vista:
- *  grupos de 3 dígitos exactos ("1.500", "12.500", "1.234.500"). Es la única
- *  forma en que el punto no es ambiguo — "20.50" (grupo de 2) sigue leyéndose
- *  como decimal, que es el hábito en-US que también hay que respetar. */
-const THOUSANDS_ONLY = /^\d{1,3}(\.\d{3})+$/;
+/** Filtra la entrada de un campo de monto: solo dígitos, coma y punto.
+ *  Impide tipear letras u otros símbolos, y limita a 2 decimales después del
+ *  separador decimal del idioma (la coma en castellano, el punto en inglés). */
+export function sanitizeAmountInput(s: string): string {
+  const clean = s.replace(/[^\d.,]/g, "");
+  const at = clean.lastIndexOf(separators().decimal);
+  if (at === -1) return clean;
+  const decimals = clean.slice(at + 1).replace(/[.,]/g, "");
+  return clean.slice(0, at + 1) + decimals.slice(0, 2);
+}
+
+/** El separador de miles sin decimal a la vista: grupos de 3 dígitos exactos
+ *  ("1.500", "12.500", "1.234.500"; con coma en inglés). Es la única forma en
+ *  que ese separador no es ambiguo: "20.50" (grupo de 2) sigue leyéndose como
+ *  decimal, que es lo que tipea quien tiene el teclado en el otro idioma. */
+const THOUSANDS_ONLY: Record<string, RegExp> = {
+  ".": /^\d{1,3}(\.\d{3})+$/,
+  ",": /^\d{1,3}(,\d{3})+$/,
+};
 
 /** Normaliza lo tipeado por el usuario a decimal con punto para el backend.
- *  Acepta coma decimal ("20,50") y miles con punto ("1.234,50").
+ *  En castellano acepta "20,50" y "1.234,50"; en inglés, "20.50" y "1,234.50".
+ *  En los dos, el separador ajeno también vale como decimal ("20.50" en
+ *  castellano, "20,50" en inglés): el teclado numérico del celular ofrece el de
+ *  la región del teléfono, no el del idioma de la app.
  *
  *  Sin la regla de miles, tipear "1.500" (el separador de es-AR, que el
  *  teclado del celu ofrece igual que la coma) mandaba `1.5` al backend: un
  *  gasto de mil quinientos entraba como uno cincuenta, en silencio y sin
  *  error que lo delate. */
 export function normalizeAmountInput(s: string): string {
-  const t = s.trim();
-  if (t.includes(",")) return t.replace(/\./g, "").replace(",", ".");
-  if (THOUSANDS_ONLY.test(t)) return t.replace(/\./g, "");
-  return t;
+  const text = s.trim();
+  const { decimal, thousands } = separators();
+  if (text.includes(decimal)) return text.replaceAll(thousands, "").replace(decimal, ".");
+  if (THOUSANDS_ONLY[thousands].test(text)) return text.replaceAll(thousands, "");
+  return text.replace(thousands, ".");
 }
 
 /** ¿El texto tipeado es un monto de plata usable (número finito y > 0)?

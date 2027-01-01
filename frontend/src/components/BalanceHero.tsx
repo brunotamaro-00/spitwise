@@ -3,6 +3,7 @@ import { Check, Handshake } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import NumberPopIn from "@/components/ui/NumberPopIn";
+import { t } from "@/i18n";
 import { formatUsd, isZeroMoney } from "@/lib/format";
 import type { Balance } from "@/types";
 
@@ -22,15 +23,15 @@ export default function BalanceHero({ balance, names, myId, onSettle }: {
           <Check size={20} strokeWidth={2} aria-hidden="true" />
         </span>
         <div>
-          <p className="font-bold text-success">Están a mano</p>
-          <p className="text-sm text-ink-3">Ninguno le debe al otro</p>
+          <p className="font-bold text-success">{t.balance.settled}</p>
+          <p className="text-sm text-ink-3">{t.balance.settledNote}</p>
         </div>
       </Card>
     );
   }
 
-  const debtor = names[balance.debtor_id!] ?? "Alguien";
-  const creditor = names[balance.creditor_id!] ?? "el otro";
+  const debtor = names[balance.debtor_id!] ?? t.balance.someone;
+  const creditor = names[balance.creditor_id!] ?? t.balance.theOther;
   const strong = (n: string) => <span className="font-bold text-ink">{n}</span>;
 
   return (
@@ -38,11 +39,11 @@ export default function BalanceHero({ balance, names, myId, onSettle }: {
       <div className="min-w-0 flex-1">
         <p className="text-sm text-ink-2">
           {iAmCreditor ? (
-            <>{strong(debtor)} te debe</>
+            t.balance.owesYou(strong(debtor))
           ) : balance.debtor_id === myId ? (
-            <>Le debés a {strong(creditor)}</>
+            t.balance.youOwe(strong(creditor))
           ) : (
-            <>{strong(debtor)} le debe a {strong(creditor)}</>
+            t.balance.owes(strong(debtor), strong(creditor))
           )}
         </p>
         <NumberPopIn
@@ -54,7 +55,7 @@ export default function BalanceHero({ balance, names, myId, onSettle }: {
       </div>
       <Button variant="secondary" size="sm" onClick={onSettle}>
         <Handshake size={18} strokeWidth={2} aria-hidden="true" />
-        Saldar
+        {t.balance.settleUp}
       </Button>
     </Card>
   );

@@ -261,6 +261,9 @@ export type AppConfig = {
   demo: boolean;
   /** URL de la demo pública; solo viene en producción (en la demo es null). */
   demo_url: string | null;
+  /** País del visitante según su IP (ISO 3166-1); null fuera de Vercel. Elige
+   *  el idioma (ver i18n/locale.ts). */
+  country: string | null;
 };
 
 export type CitySummary = {

@@ -6,6 +6,7 @@ import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 
 import App from "./App";
+import LocaleRoot from "./i18n/LocaleRoot";
 import "./index.css";
 import { watchKeyboard } from "./lib/keyboard";
 import {
@@ -33,7 +34,7 @@ createRoot(document.getElementById("root")!).render(
       {/* reducedMotion="user": toda animación de motion respeta el ajuste del OS. */}
       <MotionConfig reducedMotion="user">
         <BrowserRouter>
-          <App />
+          <LocaleRoot><App /></LocaleRoot>
         </BrowserRouter>
       </MotionConfig>
     </PersistQueryClientProvider>

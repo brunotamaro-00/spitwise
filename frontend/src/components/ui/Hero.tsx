@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
+import { t } from "@/i18n";
 import { cn } from "@/lib/cn";
 
 import Card from "./Card";
@@ -46,7 +47,7 @@ export default function Hero({
         )}
         {loading ? (
           <div aria-busy="true">
-            <span role="status" className="sr-only">Cargando…</span>
+            <span role="status" className="sr-only">{t.common.loading}</span>
             <div className="animate-skeleton mt-2 h-12 w-44 rounded-lg bg-white/20" />
             <div className="animate-skeleton mt-3 h-4 w-56 rounded bg-white/15" />
           </div>

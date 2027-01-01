@@ -1,5 +1,7 @@
 import { RefreshCw } from "lucide-react";
 
+import { t } from "@/i18n";
+
 import Button from "./Button";
 import Card from "./Card";
 import EmptyState from "./EmptyState";
@@ -8,8 +10,8 @@ import EmptyState from "./EmptyState";
  *  el caso genérico de red; pasá `title`/`description` cuando sepas qué falló
  *  — un error con causa conocida no debería sonar a "algo salió mal". */
 export default function ErrorState({
-  title = "Algo salió mal",
-  description = "No pudimos cargar los datos. Revisá la conexión y probá de nuevo.",
+  title = t.errors.title,
+  description = t.errors.description,
   onRetry,
 }: {
   title?: string;
@@ -24,7 +26,7 @@ export default function ErrorState({
         action={onRetry && (
           <Button variant="secondary" size="sm" onClick={onRetry}>
             <RefreshCw size={18} strokeWidth={2} aria-hidden="true" />
-            Reintentar
+            {t.common.retry}
           </Button>
         )}
       />

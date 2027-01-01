@@ -3,11 +3,13 @@ import { useState } from "react";
 import { Navigate } from "react-router-dom";
 
 import { isAuthenticated, login } from "@/api/auth";
+import LanguageSwitch from "@/components/LanguageSwitch";
 import { Wordmark } from "@/components/ui/Brand";
 import Button, { buttonClasses } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
 import Llama from "@/components/ui/Llama";
+import { t } from "@/i18n";
 import { useIsDemo, usePublicConfig } from "@/lib/useConfig";
 
 const DEFAULT_DEMO_URL = "https://demo.spitwise.lat";
@@ -26,7 +28,7 @@ export default function Login() {
 
   async function enter() {
     if (!isDemo && !password) {
-      setErr("Ingresá la contraseña.");
+      setErr(t.login.missing);
       return;
     }
     setErr(null);
@@ -41,10 +43,10 @@ export default function Login() {
       const status = (e as { response?: { status?: number } }).response?.status;
       setErr(
         status === 429
-          ? "Demasiados intentos. Probá de nuevo en un minuto."
+          ? t.login.throttled
           : status === 401
-            ? "Contraseña incorrecta."
-            : "No se pudo entrar. Probá de nuevo.",
+            ? t.login.wrong
+            : t.login.failed,
       );
       setBusy(false);
     }
@@ -58,12 +60,12 @@ export default function Login() {
       <div className="relative mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-3.5 px-5 py-4">
         <header className="animate-rise-in espresso-panel relative flex items-end justify-between overflow-hidden rounded-3xl pl-6 soft-hero">
           <div className="min-w-0 py-6">
-            <p className="text-sm font-medium text-espresso-ink-2">Europa 2026</p>
+            <p className="text-sm font-medium text-espresso-ink-2">{t.trip}</p>
             <h1 className="mt-2">
               <Wordmark tone="dark" className="text-splash" />
             </h1>
             <p className="mt-2 max-w-[22ch] text-sm text-espresso-ink-2">
-              Los gastos del viaje, divididos sin drama.
+              {t.login.tagline}
             </p>
           </div>
           <Llama className="-mb-2 mt-5 w-32 shrink-0 max-[22.4rem]:w-24" />
@@ -76,16 +78,15 @@ export default function Login() {
              diálogo antes de la app es un click más para quien viene del CV. */
           <Card className="animate-rise-in stagger-2 p-5">
             <p className="text-base leading-snug text-ink-2">
-              Es la misma app que usamos en el viaje, con datos inventados que se regeneran cada
-              noche. Podés cargar, editar y borrar lo que quieras.
+              {t.login.demoIntro}
             </p>
             <Button
               className="mt-4 w-full"
               loading={busy}
-              loadingLabel="Entrando…"
+              loadingLabel={t.login.entering}
               onClick={() => void enter()}
             >
-              Entrar a la demo
+              {t.login.enterDemo}
             </Button>
             <p role="alert" className="mt-3 text-sm font-semibold text-danger-ink empty:hidden">
               {err}
@@ -98,21 +99,12 @@ export default function Login() {
                   className="transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
                   aria-hidden="true"
                 />
-                Cómo está hecha
+                {t.login.howBuilt}
               </summary>
               <div className="flex flex-col gap-3 pt-1 text-sm leading-relaxed text-ink-2">
-                <p>FastAPI, SQLAlchemy 2 async, PostgreSQL, React 19 y TanStack Query.</p>
-                <p>
-                  Durante el viaje los gastos se cargaban sobre todo por un bot de WhatsApp con un LLM
-                  que entiende &ldquo;35 euros de cena en Viena, mitad y mitad&rdquo;. Ese canal no está en
-                  la demo.
-                </p>
-                {config?.andiamo_url && (
-                  <p>
-                    Las ciudades se sincronizan en vivo desde Andiamo, mi app de itinerario. El link
-                    está arriba, en la barra.
-                  </p>
-                )}
+                <p>{t.login.stack}</p>
+                <p>{t.login.bot}</p>
+                {config?.andiamo_url && <p>{t.login.andiamo}</p>}
               </div>
             </details>
           </Card>
@@ -123,11 +115,10 @@ export default function Login() {
                 abajo. */}
             <Card className="animate-rise-in stagger-2 p-5">
               <p className="mb-1 text-lg font-bold text-ink">
-                ¿Venís desde mi CV o LinkedIn?
+                {t.login.fromCv}
               </p>
               <p className="text-base leading-snug text-ink-2">
-                Este es el ledger real del viaje: por eso pide contraseña. La demo pública es la
-                misma app, con datos de ejemplo.
+                {t.login.realLedger}
               </p>
 
               <a
@@ -135,11 +126,11 @@ export default function Login() {
                 rel="noopener"
                 className={buttonClasses({ className: "mt-4 flex min-h-[52px] w-full" })}
               >
-                Entrar a la demo
+                {t.login.enterDemo}
                 <ArrowUpRight size={18} strokeWidth={2} aria-hidden="true" />
               </a>
               <p className="mt-2.5 text-center text-meta text-ink-3">
-                FastAPI, SQLAlchemy 2 async, PostgreSQL y React 19
+                {t.login.stackShort}
               </p>
             </Card>
 
@@ -153,7 +144,7 @@ export default function Login() {
                   className="transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
                   aria-hidden="true"
                 />
-                Soy Bruno o Katia
+                {t.login.gate}
               </summary>
 
               <Card className="mt-2 p-5">
@@ -164,7 +155,7 @@ export default function Login() {
                     void enter();
                   }}
                 >
-                  <Field label="Contraseña">
+                  <Field label={t.login.password}>
                     <Input
                       type="password"
                       name="password"
@@ -177,8 +168,8 @@ export default function Login() {
                     />
                   </Field>
 
-                  <Button type="submit" loading={busy} loadingLabel="Entrando…">
-                    Entrar
+                  <Button type="submit" loading={busy} loadingLabel={t.login.entering}>
+                    {t.login.enter}
                   </Button>
 
                   {/* Región siempre presente: si apareciera recién con el error,
@@ -196,6 +187,8 @@ export default function Login() {
             </details>
           </>
         )}
+
+        <LanguageSwitch className="animate-rise-in stagger-3 self-center" />
       </div>
     </div>
   );

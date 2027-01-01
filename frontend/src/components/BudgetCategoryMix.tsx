@@ -5,9 +5,11 @@ import CategoryIcon from "@/components/CategoryIcon";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import SectionHeader from "@/components/ui/SectionHeader";
+import { t } from "@/i18n";
+import { categoryLabel, cityLabel } from "@/i18n/data";
 import { categoryColor } from "@/lib/chartTheme";
 import { categoryPerDay } from "@/lib/budget";
-import { formatUsd } from "@/lib/format";
+import { formatCompact, formatUsd } from "@/lib/format";
 import type { CategoryMix, CurrentCityBudget } from "@/types";
 
 const TOP = 5;
@@ -24,8 +26,7 @@ const MIN_RATIO_GAP = 0.35;
 function mixChip(m: CategoryMix): string | null {
   if (m.ratio == null || (m.trip_share_pct ?? 0) < MIN_TRIP_SHARE) return null;
   if (Math.abs(m.ratio - 1) < MIN_RATIO_GAP) return null;
-  const n = m.ratio.toFixed(1).replace(".", ",").replace(",0", "");
-  return `×${n} vs lo normal`;
+  return t.budget.mixChip(formatCompact(m.ratio.toFixed(1)));
 }
 
 
@@ -54,9 +55,9 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
 
   return (
     <Card className="p-5">
-      <SectionHeader>En qué se te va</SectionHeader>
+      <SectionHeader>{t.budget.mixTitle}</SectionHeader>
       <p className="mt-0.5 text-sm text-ink-3">
-        Tu parte en {c.city_name}, sin alojamiento
+        {t.budget.mixNote(cityLabel(c.city_name))}
       </p>
 
       <ul className="mt-4 flex flex-col gap-4">
@@ -71,7 +72,7 @@ export default function BudgetCategoryMix({ c }: { c: CurrentCityBudget }) {
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="min-w-0 truncate font-semibold text-ink">
-                    {name ?? "Sin categoría"}
+                    {name == null ? t.category.none : categoryLabel(name)}
                   </span>
                   {chip && (
                     <Badge size="sm" className="shrink-0">

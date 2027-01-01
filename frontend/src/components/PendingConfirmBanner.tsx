@@ -9,6 +9,8 @@ import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import Segmented from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
+import { t } from "@/i18n";
+import { cityLabel, descriptionLabel } from "@/i18n/data";
 import { capitalize, formatShortDate, formatUsd } from "@/lib/format";
 import { invalidateLedger } from "@/lib/queryClient";
 import type { Movement } from "@/types";
@@ -26,10 +28,9 @@ export default function PendingConfirmBanner({ items }: { items: Movement[] }) {
   // Los `pending` de la lista todavía NO vencieron (entran 1 día antes), así que
   // el título no puede afirmar que llegaron a su fecha si hay alguno.
   const due = items.filter((m) => m.status === "awaiting").length;
-  const title =
-    due === items.length
-      ? items.length === 1 ? "Un gasto llegó a su fecha" : `${items.length} gastos llegaron a su fecha`
-      : items.length === 1 ? "Un gasto está por vencer" : `${items.length} gastos por confirmar`;
+  const title = due === items.length
+    ? t.confirmDue.due(items.length)
+    : t.confirmDue.soon(items.length);
   return (
     <>
       <button
@@ -43,7 +44,7 @@ export default function PendingConfirmBanner({ items }: { items: Movement[] }) {
         <ChevronRight size={18} strokeWidth={2} className="shrink-0 text-accent-amber-ink" aria-hidden="true" />
       </button>
       {open && (
-        <Modal title="Confirmá quién pagó" onClose={() => setOpen(false)}>
+        <Modal title={t.confirmDue.title} onClose={() => setOpen(false)}>
           <div className="flex flex-col">
             {items.map((m) => <PendingRow key={m.id} mv={m} />)}
           </div>
@@ -65,12 +66,12 @@ function PendingRow({ mv }: { mv: Movement }) {
     mutationFn: () => confirmMovement(mv.id, paidBy !== mv.paid_by ? paidBy : undefined),
     onSuccess: () => {
       invalidateLedger(qc);
-      toast("success", "Gasto confirmado");
+      toast("success", t.confirmDue.done);
     },
-    onError: (e) => toast("error", errorDetail(e, "No se pudo confirmar. Probá de nuevo.")),
+    onError: (e) => toast("error", errorDetail(e, t.errors.confirm)),
   });
 
-  const name = mv.description || "Gasto";
+  const name = mv.description ? descriptionLabel(mv.description) : t.confirmDue.expense;
   const payerName = capitalize(users.find((u) => u.id === paidBy)?.username ?? "");
 
   return (
@@ -81,13 +82,13 @@ function PendingRow({ mv }: { mv: Movement }) {
       </div>
       {mv.payment_date && (
         <p className="mt-0.5 text-sm text-ink-3">
-          {mv.city_name ? `${mv.city_name}, se` : "Se"} paga el {formatShortDate(mv.payment_date)}
+          {t.confirmDue.when(mv.city_name ? cityLabel(mv.city_name) : null, formatShortDate(mv.payment_date))}
           {/* Confirmar antes de que venza deja el gasto con el TC provisorio: al
               no llegar nunca a `awaiting`, la liquidación no recalcula el real. */}
-          {mv.status === "pending" && ". Todavía no venció: queda con el cambio de hoy, que puede variar un poco."}
+          {mv.status === "pending" && `. ${t.confirmDue.early}`}
         </p>
       )}
-      <span id={labelId} className="sr-only">Quién pagó {name}</span>
+      <span id={labelId} className="sr-only">{t.confirmDue.whoPaid(name)}</span>
       <div className="mt-3 flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <Segmented
@@ -101,9 +102,9 @@ function PendingRow({ mv }: { mv: Movement }) {
           variant="secondary"
           onClick={() => confirm.mutate()}
           loading={confirm.isPending}
-          aria-label={`Confirmar ${name}, pagó ${payerName}`}
+          aria-label={t.confirmDue.confirmLabel(name, payerName)}
         >
-          Confirmar
+          {t.common.confirm}
         </Button>
       </div>
     </div>

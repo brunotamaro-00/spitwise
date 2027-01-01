@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 
+import { t } from "@/i18n";
+import { cityLabel } from "@/i18n/data";
 import { coverageLine, projectionRead, type BandLevel } from "@/lib/budget";
 import { formatUsd, parseMoney } from "@/lib/format";
 import type { BudgetAnalysis } from "@/types";
@@ -34,7 +36,7 @@ const TEXT: Record<BandLevel, string> = {
 export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
   const p = b.projection;
   const names = useMemo(() => {
-    const bySlug = new Map(b.cities.map((c) => [c.stop_slug, c.city_name]));
+    const bySlug = new Map(b.cities.map((c) => [c.stop_slug, cityLabel(c.city_name)]));
     return p.uncovered_slugs.map((s) => bySlug.get(s) ?? s);
   }, [b.cities, p.uncovered_slugs]);
   const cov = coverageLine(p.covered_nights, p.budget_nights, names);
@@ -49,21 +51,18 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
     <TripCostCard cost={b.cost} fixed={b.fixed}>
       <div className="mt-4 border-t border-border pt-4">
         <p className="text-sm text-ink-2">
-          El plan mide solo vivir
+          {t.budget.onlyLiving}
         </p>
 
         {plan && p.projected_living_usd && level ? (
           <>
             <p className={`mt-1 font-bold ${TEXT[level]}`}>
-              {off == null ? (
-                "Vas a terminar dentro del plan"
-              ) : (
-                <>
-                  Vas a terminar{" "}
-                  <span className="font-tabular">{formatUsd(off.amountUsd, "whole")}</span>{" "}
-                  {off.kind === "over" ? "arriba del plan" : "abajo del plan"}
-                </>
-              )}
+              {off == null
+                ? t.budget.within
+                : t.budget.endsOff(
+                    <span className="font-tabular">{formatUsd(off.amountUsd, "whole")}</span>,
+                    off.kind === "over",
+                  )}
             </p>
 
             <div className="mt-3">
@@ -74,15 +73,13 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
                 level={level}
               />
               <p className="mt-1.5 text-sm text-ink-3">
-                Plan de vivir del viaje <span className="font-tabular">{plan}</span>
+                {t.budget.livingPlan(<span className="font-tabular">{plan}</span>)}
               </p>
             </div>
           </>
         ) : (
           <p className="mt-1.5 text-sm font-medium text-ink-2">
-            {plan
-              ? "Todavía no hay ninguna ciudad cerrada: la proyección aparece cuando termine la primera parada."
-              : "Cargá planes por ciudad para poder proyectar el viaje."}
+            {plan ? t.budget.noFinishedCity : t.budget.needsPlans}
           </p>
         )}
 

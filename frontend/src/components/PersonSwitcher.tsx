@@ -4,8 +4,10 @@ import { createContext, useCallback, useContext, useState } from "react";
 
 import { lastPerson, logout, rememberPerson, switchUser } from "@/api/auth";
 import { listUsers } from "@/api/users";
+import LanguageSwitch from "@/components/LanguageSwitch";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
+import { t } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { capitalize } from "@/lib/format";
 import { usePublicConfig } from "@/lib/useConfig";
@@ -69,7 +71,7 @@ export default function PersonProvider({ children }: { children: React.ReactNode
     void switchUser(username)
       .then(() => { window.location.assign("/"); })
       .catch(() => {
-        setErr("No se pudo cambiar de persona. Probá de nuevo.");
+        setErr(t.person.switchFailed);
         setBusy(null);
       });
   }
@@ -79,9 +81,9 @@ export default function PersonProvider({ children }: { children: React.ReactNode
       {children}
 
       {showing && (
-        <Modal title="¿Quién sos?" onClose={close} locked={busy !== null} size="sm">
+        <Modal title={t.person.title} onClose={close} locked={busy !== null} size="sm">
           <p className="mb-4 text-sm leading-snug text-ink-2">
-            Define de quién son los gastos que cargás y de quién es el saldo que ves.
+            {t.person.intro}
           </p>
 
           {err ? (
@@ -107,9 +109,9 @@ export default function PersonProvider({ children }: { children: React.ReactNode
                   <Initial name={u.username} className="bg-surface" />
                   <span className="flex-1 text-base font-bold">{capitalize(u.username)}</span>
                   {busy === u.username ? (
-                    <span className="text-meta font-semibold text-ink-3">Entrando…</span>
+                    <span className="text-meta font-semibold text-ink-3">{t.person.entering}</span>
                   ) : active ? (
-                    <span className="text-meta font-semibold text-brick-ink">Sos vos</span>
+                    <span className="text-meta font-semibold text-brick-ink">{t.person.you}</span>
                   ) : null}
                 </button>
               );
@@ -118,15 +120,18 @@ export default function PersonProvider({ children }: { children: React.ReactNode
 
           {/* En el prompt del primer ingreso no va: recién estás entrando. */}
           {!prompting && (
-            <Button
-              variant="ghost"
-              disabled={busy !== null}
-              className="mt-3 w-full"
-              onClick={() => { void logout().then(() => { window.location.assign("/login"); }); }}
-            >
-              <LogOut size={18} strokeWidth={2} aria-hidden="true" />
-              Cerrar sesión
-            </Button>
+            <div className="mt-3 flex flex-col gap-1">
+              <LanguageSwitch className="min-h-[50px] w-full text-base" disabled={busy !== null} />
+              <Button
+                variant="ghost"
+                disabled={busy !== null}
+                className="w-full"
+                onClick={() => { void logout().then(() => { window.location.assign("/login"); }); }}
+              >
+                <LogOut size={18} strokeWidth={2} aria-hidden="true" />
+                {t.person.logout}
+              </Button>
+            </div>
           )}
         </Modal>
       )}
@@ -157,7 +162,7 @@ export function PersonButton({ withName = false, className }: { withName?: boole
       type="button"
       onClick={open}
       aria-haspopup="dialog"
-      aria-label={`Estás como ${me ? capitalize(me.username) : "invitado"}. Cambiar de persona`}
+      aria-label={t.person.button(me ? capitalize(me.username) : t.person.guest)}
       className={cn(
         "flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2.5 rounded-full transition-opacity hover:opacity-75 focus-ring",
         className,

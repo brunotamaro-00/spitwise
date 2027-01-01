@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useDragControls, useReducedMotion } from "moti
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { t } from "@/i18n";
 import { SHEET_CLOSE, SHEET_OPEN } from "@/lib/motion";
 
 /** Cuántos diálogos hay abiertos ahora mismo.
@@ -153,7 +154,7 @@ export default function Modal({ title, onClose, children, size = "md", locked = 
               <div className="flex items-center justify-between pb-3">
                 <h2 className="text-lg font-bold text-ink">{title}</h2>
                 <button
-                  aria-label="Cerrar"
+                  aria-label={t.common.close}
                   className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center -mr-2 justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
                   onClick={requestClose}
                 >

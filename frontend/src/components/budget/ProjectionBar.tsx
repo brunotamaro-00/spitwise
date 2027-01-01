@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { BandLevel } from "@/lib/budget";
 import { formatUsd } from "@/lib/format";
 
@@ -40,10 +41,11 @@ export default function ProjectionBar({
     <div
       className="relative flex h-5 items-center"
       role="img"
-      aria-label={
-        `Proyección de ${formatUsd(String(value), "whole")} contra un plan de ` +
-        `${formatUsd(String(min), "whole")} a ${formatUsd(String(max), "whole")}`
-      }
+      aria-label={t.budget.forecastBar(
+        formatUsd(String(value), "whole"),
+        formatUsd(String(min), "whole"),
+        formatUsd(String(max), "whole"),
+      )}
     >
       <div className="relative h-2 w-full overflow-hidden rounded-full bg-surface-2">
         <div

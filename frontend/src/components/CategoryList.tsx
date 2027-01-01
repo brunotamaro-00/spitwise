@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import CategoryIcon from "@/components/CategoryIcon";
 import Card from "@/components/ui/Card";
 import SectionHeader from "@/components/ui/SectionHeader";
+import { t } from "@/i18n";
+import { categoryLabel } from "@/i18n/data";
 import { categoryColor } from "@/lib/chartTheme";
 import { cn } from "@/lib/cn";
 import { formatUsd, parseMoney } from "@/lib/format";
@@ -12,7 +14,7 @@ import type { CategorySpend } from "@/types";
 /** En qué se va la plata: una fila por categoría, de mayor a menor, con su
  *  monto y su parte del total. Sin centavos: el exacto está al entrar. Con `linkFor`, cada fila abre sus movimientos;
  *  "Sin categoría" no, porque la lista no tiene cómo filtrarla. */
-export default function CategoryList({ data, title = "Gasto por categoría", linkFor, wide = false }: {
+export default function CategoryList({ data, title = t.category.title, linkFor, wide = false }: {
   data: CategorySpend[];
   title?: string;
   linkFor?: (categoryId: number) => string;
@@ -27,7 +29,7 @@ export default function CategoryList({ data, title = "Gasto por categoría", lin
       <SectionHeader className="mb-2 px-2">{title}</SectionHeader>
       <ul className={cn(wide && "lg:grid lg:grid-cols-2 lg:gap-x-6")}>
         {data.map((c) => {
-          const name = c.name || "Sin categoría";
+          const name = c.name ? categoryLabel(c.name) : t.category.none;
           const pct = total > 0 ? (parseMoney(c.total_usd) / total) * 100 : 0;
           const to = c.category_id != null ? linkFor?.(c.category_id) : undefined;
           const body = (

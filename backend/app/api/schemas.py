@@ -524,3 +524,6 @@ class ConfigOut(BaseModel):
     # URL de la demo pública. Solo tiene sentido cuando demo=False: es el CTA
     # principal del /login de producción.
     demo_url: str | None = None
+    # País del visitante según su IP (ISO 3166-1). Elige el idioma de la web;
+    # null fuera de Vercel, y ahí el frontend decide por el huso horario.
+    country: str | None = None
