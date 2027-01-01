@@ -83,7 +83,7 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
       {needed && read.remainingNights > 0 && (
         <p className="mx-5 border-t border-border py-4 text-sm text-ink-2">
           {t.budget.restOfTrip(
-            <span className="font-tabular font-bold text-ink">{formatUsd(needed, "whole")}</span>,
+            <span className="whitespace-nowrap font-tabular font-bold text-ink">{formatUsd(needed, "whole")}</span>,
             ahead,
           )}
         </p>

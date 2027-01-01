@@ -28,7 +28,7 @@ export default function PlanHero({ plan, finished }: { plan: TripPlan; finished:
           <p className="mt-3 text-sm text-white/85">
             {t.budget.livingNights(
               plan.budget_nights,
-              <span className="font-tabular font-semibold text-white">
+              <span className="whitespace-nowrap font-tabular font-semibold text-white">
                 {formatUsd(plan.avg_target_daily_usd ?? "0", "whole")}
               </span>,
             )}

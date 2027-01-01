@@ -1,3 +1,4 @@
+import { locale } from "@/i18n";
 import { formatCompact } from "@/lib/format";
 import type { Movement } from "@/types";
 
@@ -17,12 +18,16 @@ export function netAmount(mv: Pick<Movement, "amount" | "cashback_kind" | "cashb
   return net > 0 ? net : 0;
 }
 
-/** Etiqueta corta del cashback ("2%" / "5 €") o null si el gasto no tiene. */
+/** Etiqueta corta del cashback ("2%" / "5 €"; en inglés, "€5") o null si el gasto no tiene. */
 export function cashbackLabel(
   mv: Pick<Movement, "currency" | "cashback_kind" | "cashback_value">,
 ): string | null {
   const value = mv.cashback_value != null ? Number(mv.cashback_value) : null;
   if (!mv.cashback_kind || value == null || Number.isNaN(value)) return null;
   if (mv.cashback_kind === "pct") return `${formatCompact(String(value))}%`;
-  return `${formatCompact(String(value))} ${CURRENCY_SYMBOL[mv.currency] ?? mv.currency}`;
+  const amount = formatCompact(String(value));
+  const symbol = CURRENCY_SYMBOL[mv.currency] ?? mv.currency;
+  if (locale === "es") return `${amount} ${symbol}`;
+  // En inglés va adelante: "£5", y con espacio si es un código ("CHF 5").
+  return symbol.length === 1 ? `${symbol}${amount}` : `${symbol} ${amount}`;
 }

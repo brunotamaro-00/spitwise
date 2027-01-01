@@ -14,7 +14,7 @@ import StayEnvelopeBar from "./StayEnvelopeBar";
 
 /** Dato resaltado adentro de una frase del hero. */
 function Strong({ children }: { children: ReactNode }) {
-  return <span className="font-tabular font-semibold text-white">{children}</span>;
+  return <span className="whitespace-nowrap font-tabular font-semibold text-white">{children}</span>;
 }
 
 /** Bloque focal con la ciudad en curso: **el pote de la parada**.
@@ -104,7 +104,7 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
                 y el veredicto ya viaja en una palabra en el badge. */}
             <p className="mt-2 text-sm text-white/85">
               {t.budget.ofPlan(
-                <span className="font-tabular">{formatUsd(stay.envelopeUsd, "whole")}</span>,
+                <span className="whitespace-nowrap font-tabular">{formatUsd(stay.envelopeUsd, "whole")}</span>,
                 city,
               )}
             </p>

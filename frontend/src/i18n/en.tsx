@@ -88,7 +88,7 @@ export const en: Messages = {
     howBuilt: "How it's built",
     stack: "FastAPI, async SQLAlchemy 2, PostgreSQL, React 19 and TanStack Query.",
     stackShort: "FastAPI, async SQLAlchemy 2, PostgreSQL and React 19",
-    bot: "During the trip we logged most expenses through a WhatsApp bot, with an LLM that understands messages like “35 euros for dinner in Vienna, split evenly”. That channel isn't part of the demo.",
+    bot: "On the trip we logged most expenses through a WhatsApp bot whose LLM understands “35 euros for dinner in Vienna, split evenly”. That channel isn't in the demo.",
     andiamo:
       "Cities sync live from Andiamo, my itinerary app. You'll find the link in the bar at the top.",
     fromCv: "Here from my résumé or LinkedIn?",
@@ -159,7 +159,7 @@ export const en: Messages = {
   },
 
   pace: {
-    title: "Daily spend by city",
+    title: "Spending by city",
     yourAverage: "Your average",
     vsAverage: "vs average",
   },
@@ -256,7 +256,7 @@ export const en: Messages = {
     remove: (label) => `Remove filter ${label}`,
     clearAll: "Clear all",
     onlyMine: "Only what's yours",
-    onlyMineNote: "Hides anything that doesn't involve you",
+    onlyMineNote: "Hides what doesn't involve you",
     onlyMinePill: "Your share only",
     city: "City",
     noCity: "No city",
@@ -382,8 +382,8 @@ export const en: Messages = {
     mixTitle: "Where your money goes",
     mixNote: (city) => `Your share in ${city}, excluding lodging`,
     mixChip: (ratio) => `${ratio}× your usual`,
-    sameAsAverage: "same as your average",
-    vsAverage: (delta) => `${delta} vs your average`,
+    sameAsAverage: "same as usual",
+    vsAverage: (delta) => `${delta} vs usual`,
 
     forecast: "Trip forecast",
     estimatedCost: "estimated cost of the trip",
@@ -393,7 +393,7 @@ export const en: Messages = {
     livingSoFar: "what you've spent so far",
     lodging: "Lodging",
     general: "Trip-wide",
-    generalHint: "flights, passes, insurance",
+    generalHint: "flights, rail, insurance",
     noBookings: "no bookings added yet",
     allBooked: (n) => `all ${n} nights booked`,
     someBooked: (n, total) => `${n} of ${total} nights booked`,
@@ -404,7 +404,7 @@ export const en: Messages = {
     endsOff: (usd, over) => (
       <>You're on track to finish {usd} {over ? "over budget" : "under budget"}</>
     ),
-    livingPlan: (band) => <>Day-to-day budget for the trip: {band}</>,
+    livingPlan: (band) => <>Day-to-day budget: {band}</>,
     noFinishedCity:
       "You haven't finished a city yet. The forecast will show up once your first stop is over.",
     needsPlans: "Set a budget for your cities to see a forecast for the trip.",
@@ -420,7 +420,7 @@ export const en: Messages = {
 
     dailyPlan: "Daily budget",
     dailyPlanHint:
-      "USD per person, excluding lodging: food, coffee, groceries, transport, nights out and activities. The maximum is your limit.",
+      "USD per person, no lodging: food, groceries, transport, nights out, activities. Max is the limit.",
     min: "minimum",
     max: "maximum",
     minLabel: "Daily minimum",

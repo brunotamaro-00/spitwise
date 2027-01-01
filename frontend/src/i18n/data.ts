@@ -94,17 +94,17 @@ export const DEMO_EN: Record<string, string> = {
   Brunch: "Brunch",
   // Cafetería
   Café: "Coffee",
-  "Café y medialunas": "Coffee and croissants",
+  "Café y medialunas": "Coffee & croissant",
   "Flat white": "Flat white",
-  "Cortado y factura": "Cortado and a pastry",
+  "Cortado y factura": "Cortado & pastry",
   "Café para llevar": "Coffee to go",
-  Merienda: "Afternoon snack",
+  Merienda: "Snack",
   // Transporte
   Metro: "Metro",
   Bus: "Bus",
   "Tren local": "Local train",
   Bici: "Bike rental",
-  "Uber corto": "Short Uber ride",
+  "Uber corto": "Uber ride",
   // Actividades
   Museo: "Museum",
   "Tour a pie": "Walking tour",
@@ -124,9 +124,9 @@ export const DEMO_EN: Record<string, string> = {
   Cóctel: "Cocktail",
   // Supermercado
   Provisiones: "Groceries",
-  "Agua y snacks": "Water and snacks",
+  "Agua y snacks": "Water & snacks",
   "Desayuno hostel": "Hostel breakfast",
-  Mercado: "Food market",
+  Mercado: "Market",
   // Salud
   Farmacia: "Pharmacy",
   Ibuprofeno: "Ibuprofen",
@@ -142,13 +142,13 @@ export const DEMO_EN: Record<string, string> = {
   Candado: "Padlock",
   Gasto: "Expense",
   // Generales, prepagos y saldos
-  "Vuelo BUE→LHR Smiles": "BUE→LHR flight with Smiles miles",
+  "Vuelo BUE→LHR Smiles": "BUE→LHR flight, Smiles",
   "Vuelo MAD→BUE Plus Ultra": "MAD→BUE flight, Plus Ultra",
-  "Seguro Pax Assistance": "Pax Assistance travel insurance",
+  "Seguro Pax Assistance": "Pax Assistance insurance",
   "Eurail Pass ×2": "Eurail Pass ×2",
   "eSIM datos 3,5 meses": "eSIM data, 3.5 months",
   "Compras Amazon (equipaje)": "Amazon order (travel gear)",
-  "Airbnb — saldo (2/2)": "Airbnb, final payment (2/2)",
+  "Airbnb — saldo (2/2)": "Airbnb balance (2/2)",
   "Le pasé 200 usd": "Sent 200 USD",
   // Lo escribe SettleDialog al registrar un pago.
   Saldo: "Settle-up",

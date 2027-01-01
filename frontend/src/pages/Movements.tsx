@@ -321,7 +321,7 @@ export default function Movements() {
           {totals.unsettledCount > 0 && (
             <p className="mt-1 text-sm text-ink-3">
               {t.movement.includesUnpaid(totals.unsettledCount)}{" "}
-              <span className="font-tabular font-semibold">{formatUsd(String(totals.unsettled))}</span>
+              <span className="whitespace-nowrap font-tabular font-semibold">{formatUsd(String(totals.unsettled))}</span>
             </p>
           )}
         </div>

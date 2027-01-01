@@ -60,7 +60,7 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
               {off == null
                 ? t.budget.within
                 : t.budget.endsOff(
-                    <span className="font-tabular">{formatUsd(off.amountUsd, "whole")}</span>,
+                    <span className="whitespace-nowrap font-tabular">{formatUsd(off.amountUsd, "whole")}</span>,
                     off.kind === "over",
                   )}
             </p>
@@ -73,7 +73,7 @@ export default function ProjectionCard({ b }: { b: BudgetAnalysis }) {
                 level={level}
               />
               <p className="mt-1.5 text-sm text-ink-3">
-                {t.budget.livingPlan(<span className="font-tabular">{plan}</span>)}
+                {t.budget.livingPlan(<span className="whitespace-nowrap font-tabular">{plan}</span>)}
               </p>
             </div>
           </>

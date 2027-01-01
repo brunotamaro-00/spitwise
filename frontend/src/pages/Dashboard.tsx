@@ -115,7 +115,7 @@ export default function Dashboard() {
             {unsettled.count > 0 && (
               <p className="mt-4 border-t border-white/20 pt-3 text-sm text-white/85">
                 {t.movement.includesUnpaid(unsettled.count)}{" "}
-                <span className="font-tabular font-semibold text-white">{formatUsd(String(unsettled.usd))}</span>
+                <span className="whitespace-nowrap font-tabular font-semibold text-white">{formatUsd(String(unsettled.usd))}</span>
               </p>
             )}
           </Hero>
