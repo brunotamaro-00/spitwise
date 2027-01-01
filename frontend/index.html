@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Spitwise · Gastos del viaje</title>
-    <meta name="description" content="Los gastos del viaje, divididos sin drama · Europa 2026" />
+    <!-- En inglés: es lo que ven los lectores de links fuera de Latinoamérica y
+         España. El texto en castellano está en public/es.html (ver `redirects` en
+         vercel.json). La app pone su idioma al arrancar (src/i18n). -->
+    <title>Spitwise · Trip expenses</title>
+    <meta name="description" content="Trip expenses, split without the drama · Europe 2026" />
     <!-- App privada de dos personas (y su demo pública): nada acá debe indexarse. -->
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#F7F5F1" />
@@ -21,8 +24,9 @@
 
     <!-- Open Graph / social preview -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="Spitwise" />
-    <meta property="og:description" content="Los gastos del viaje, divididos sin drama · Europa 2026" />
+    <meta property="og:description" content="Trip expenses, split without the drama · Europe 2026" />
     <!-- Absoluta: muchos lectores de links no resuelven rutas relativas. -->
     <meta property="og:image" content="https://demo.spitwise.lat/brand/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />

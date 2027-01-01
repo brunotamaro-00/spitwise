@@ -3,7 +3,7 @@
 export type Locale = "es" | "en";
 
 /** ISO 3166-1 de los países que ven la app en castellano. */
-const ES_COUNTRIES = new Set([
+export const ES_COUNTRIES = new Set([
   "AR", "BO", "CL", "CO", "CR", "CU", "DO", "EC", "ES", "GT", "HN",
   "MX", "NI", "PA", "PE", "PR", "PY", "SV", "UY", "VE",
 ]);

@@ -13,9 +13,9 @@ export default defineConfig({
       filename: "app-sw.js",
       manifest: false, // usamos el manifest.webmanifest estático de public/
       workbox: {
-        globIgnores: ["sw.js"],
+        globIgnores: ["sw.js", "es.html"],
         globPatterns: ["**/*.{js,css,html,woff2,png,webp,svg,webmanifest}"],
-        navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//, /^\/es\.html/],
       },
     }),
   ],

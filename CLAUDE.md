@@ -355,6 +355,7 @@ Rutas (`App.tsx`): `/login`, `/` Dashboard (en pantalla se llama "Inicio"), `/pr
   - `t` y `locale` son live bindings: se leen al renderizar, **nunca** en una constante a nivel módulo (quedaría congelada). Al cambiar de idioma, `LocaleRoot` vuelve a montar la app.
   - La base sigue en castellano y es la clave de todo (íconos, filtros, deep links). Lo que llega de la API se traduce **solo al mostrar** con `i18n/data.ts` (`categoryLabel`, `cityLabel`, `countryLabel`, `descriptionLabel`, `errorLabel`); lo que escribió una persona queda como está. Una categoría nueva o un gasto nuevo en los seeds de la demo piden su entrada ahí (`data.test.ts` falla si falta).
   - Números, fechas y montos tipeados dependen del idioma (`lib/format.ts`): `1.234,5` y `06/08` vs. `1,234.5` y `Aug 6`.
+  - **Vista previa al compartir el link:** quien la arma no ejecuta JS, así que sale del HTML: `index.html` en inglés y `public/es.html` en castellano. `vercel.json` manda ahí a los lectores de links (por `user-agent`) que piden `/` desde un país de habla hispana, o con `?lang=es`. El país es el de **quien lee el link**: WhatsApp lo lee desde el celular de quien lo manda; LinkedIn o Slack, desde sus servidores. La lista de países está repetida en `vercel.json` y en `locale.ts` (`sharePreview.test.ts` verifica que coincidan).
   - El bot sigue solo en castellano.
 - Iconos: Lucide (no emoji en chrome UI; banderas de país OK).
 - Alias `@/` → `src/`.
