@@ -27,7 +27,6 @@ def _stop(slug, order=1, arrival=None, departure=None, **kw):
         slug=slug, order=order, name=slug.title(), country_flag=None,
         arrival_date=arrival, departure_date=departure,
         is_transit=False, is_candidate=False, is_archived=False,
-        is_local=False, owner_username=None,
     )
     base.update(kw)
     return SimpleNamespace(**base)
@@ -47,10 +46,10 @@ def _band(v) -> Band:
     return Band(Decimal(str(v)), Decimal(str(v)))
 
 
-def _budget(stops, movements, today, targets=None, username="bruno", user_id=1):
+def _budget(stops, movements, today, targets=None, user_id=1):
     pace = build_trip_pace(
         stops, movements, lodging_category_id=LODGING,
-        user_id=user_id, username=username, today=today,
+        user_id=user_id, today=today,
     )
     return build_budget(pace, {k: _band(v) for k, v in (targets or {}).items()})
 
@@ -224,34 +223,22 @@ def test_archived_stop_out_of_coverage():
     assert data["projection"]["covered_nights"] == 10
 
 
-def test_foreign_owner_stop_out_of_projection():
-    """Pititas le aparece a Bruno si gastó ahí, pero sus 8 noches no son suyas:
-    sumarlas le inventaría presupuesto de un tramo que no viaja."""
-    # Portugal lleva owner=bruno como en producción: se lo pone
-    # stops_local._sync_counterpart_owner por estar contenida en la ventana de
-    # Pititas. Sin eso las dos paradas se solapan y "la ciudad en curso" queda
-    # decidida por `order`, que no es de nadie.
+def test_candidate_with_spend_stays_out_of_projection():
+    """Una candidata donde ya se gastó tiene fila, pero sus noches todavía no son
+    del viaje: sumarlas inventaría presupuesto."""
     stops = [
-        _stop("portugal", order=1, arrival=date(2026, 9, 4), departure=date(2026, 9, 12),
-              owner_username="bruno"),
-        _stop("pititas", order=2, arrival=date(2026, 9, 4), departure=date(2026, 9, 12),
-              is_local=True, owner_username="katia"),
+        _stop("lisboa", order=1, arrival=date(2026, 9, 4), departure=date(2026, 9, 12)),
+        _stop("bled", order=2, arrival=date(2026, 9, 12), departure=date(2026, 9, 20),
+              is_candidate=True),
     ]
-    movs = [_mov("portugal", "160"), _mov("pititas", "80")]
-    targets = {"portugal": "50", "pititas": "50"}
-    bruno = _budget(stops, movs, date(2026, 9, 6), targets)
+    data = _budget(stops, [_mov("lisboa", "160"), _mov("bled", "80")], date(2026, 9, 6),
+                   {"lisboa": "50", "bled": "50"})
 
-    assert _row(bruno, "pititas")["in_itinerary"] is False
-    assert _row(bruno, "pititas")["living_usd"] == Decimal("40")  # la fila existe
-    assert bruno["projection"]["budget_nights"] == 8              # NO 16
-    assert bruno["projection"]["living_budget_usd"] == Decimal("400")
-    assert bruno["current"]["stop_slug"] == "portugal"
-
-    # Para Katia, Pititas sí es su itinerario (y Portugal no le aparece).
-    katia = _budget(stops, movs, date(2026, 9, 6), targets,
-                    username="katia", user_id=2)
-    assert katia["current"]["stop_slug"] == "pititas"
-    assert katia["projection"]["budget_nights"] == 8
+    assert _row(data, "bled")["in_itinerary"] is False
+    assert _row(data, "bled")["living_usd"] == Decimal("40")  # la fila existe
+    assert data["projection"]["budget_nights"] == 8           # NO 16
+    assert data["projection"]["living_budget_usd"] == Decimal("400")
+    assert data["current"]["stop_slug"] == "lisboa"
 
 
 def test_partial_coverage():
@@ -311,7 +298,7 @@ def test_shares_are_personal():
     movs = [_mov("roma", "100", split="other_only", paid_by=1)]
     bruno = _budget([ROMA], movs, date(2026, 9, 1), {"roma": "50"})
     katia = _budget([ROMA], movs, date(2026, 9, 1), {"roma": "50"},
-                    username="katia", user_id=2)
+                    user_id=2)
     assert _row(bruno, "roma")["living_usd"] == Decimal("0")
     assert _row(katia, "roma")["living_usd"] == Decimal("100")
 
@@ -625,17 +612,16 @@ def test_cost_does_not_project_generals():
 
 def test_cost_unbooked_nights_come_from_the_itinerary_not_the_bands():
     """Las noches sin reservar salen de `total_nights` (el universo de
-    `fixed_block`), no de `budget_nights`: la parada del otro no tiene noches
-    propias en el presupuesto pero tampoco alojamiento que estimarle."""
+    `fixed_block`), no de `budget_nights`: una candidata no tiene noches propias
+    en el presupuesto ni alojamiento que estimarle."""
     stops = [
-        _stop("portugal", order=1, arrival=date(2026, 9, 4), departure=date(2026, 9, 12),
-              owner_username="bruno"),
-        _stop("pititas", order=2, arrival=date(2026, 9, 4), departure=date(2026, 9, 12),
-              is_local=True, owner_username="katia"),
+        _stop("lisboa", order=1, arrival=date(2026, 9, 4), departure=date(2026, 9, 12)),
+        _stop("bled", order=2, arrival=date(2026, 9, 12), departure=date(2026, 9, 20),
+              is_candidate=True),
     ]
-    data = _budget(stops, [_mov("portugal", "160")], date(2026, 9, 20),
-                   {"portugal": 50, "pititas": 50})
+    data = _budget(stops, [_mov("lisboa", "160")], date(2026, 9, 20),
+                   {"lisboa": 50, "bled": 50})
 
-    assert data["projection"]["budget_nights"] == 8         # solo Portugal
+    assert data["projection"]["budget_nights"] == 8         # solo Lisboa
     assert data["cost"]["unbooked_nights"] == data["fixed"]["total_nights"]
     assert data["cost"]["unbooked_nights"] >= 0

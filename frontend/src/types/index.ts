@@ -91,8 +91,8 @@ export type CityBudget = {
   order: number;
   status: StopPaceStatus;
   is_archived: boolean;
-  /** false = parada del otro (Pititas): la fila existe porque hay gasto propio,
-   *  pero sus noches no cuentan en el presupuesto del viaje. */
+  /** false = candidata o archivada: la fila existe porque hay gasto ahí, pero
+   *  sus noches no cuentan en el presupuesto del viaje. */
   in_itinerary: boolean;
   nights: number;
   elapsed_nights: number;

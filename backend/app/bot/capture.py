@@ -32,9 +32,7 @@ async def load_categories(session: AsyncSession) -> list[tuple[str, str | None]]
 
 
 async def load_city_names(session: AsyncSession) -> list[str]:
-    """Paradas del itinerario para el prompt del parser, en orden del recorrido.
-    Incluye las locales (Pititas): nombrar una parada es intención explícita y
-    vale para los dos, aunque la imputación por fecha siga siendo por remitente."""
+    """Paradas del itinerario para el prompt del parser, en orden del recorrido."""
     from app.db.models import Stop
     rows = (await session.execute(
         select(Stop.name)
@@ -66,8 +64,7 @@ async def user_by_username(session: AsyncSession, username: str) -> User | None:
     )).scalar_one_or_none()
 
 
-async def resolve_place(session, ref_date: date, explicit_city: str | None,
-                        username: str | None = None):
+async def resolve_place(session, ref_date: date, explicit_city: str | None):
     """(stop_slug, city_name, currency_code) para un gasto. La ciudad SIEMPRE sale
     de una parada del itinerario o es None (General): nunca texto libre.
 
@@ -79,11 +76,6 @@ async def resolve_place(session, ref_date: date, explicit_city: str | None,
 
     `ref_date` es efímero: la fecha del mensaje ("ayer") o hoy — solo sirve para
     mirar el itinerario, no se persiste en el movimiento.
-
-    `username` es el remitente: define qué paradas propias imputa la fecha (p.ej.
-    Pititas solo a su dueña). Nombrar una parada es intención explícita y matchea
-    para cualquiera de los dos: Bruno puede mandar un gasto a Pititas si le pagó
-    algo de ese tramo. Sin mencionarla, él sigue cayendo en Portugal.
     """
     if explicit_city:
         from app.db.models import Stop
@@ -97,34 +89,10 @@ async def resolve_place(session, ref_date: date, explicit_city: str | None,
             if fold(s.name or "") == wanted:
                 return s.slug, s.name, (s.currency_code or "USD")
 
-    stop = await place_for_date(session, ref_date, username)
+    stop = await place_for_date(session, ref_date)
     if stop is None:
         return None, None, "USD"
     return stop.slug, stop.name, (stop.currency_code or "USD")
-
-
-async def owner_split(session, stop_slug: str | None, payer: User, split: str) -> str:
-    """Split efectivo según el dueño de la parada.
-
-    Una parada con `owner_username` (Pititas→Katia, Portugal→Bruno) implica que
-    sus gastos son, por default, de esa persona: no se reparten 50/50 como en el
-    resto del viaje. Sin necesidad de aclararlo en el mensaje.
-
-    Solo pisa el default: si el usuario pidió explícitamente un split individual
-    (`payer_only`/`other_only`), se respeta — `shared` es la señal de "no aclaró".
-    El valor es relativo al pagador: si paga el dueño → `payer_only`; si paga el
-    otro → `other_only` (en un libro de 2, el no-pagador es el dueño). Vale para
-    los dos remitentes: si Bruno manda un gasto a Pititas, igual queda de Katia.
-    """
-    if not stop_slug or split != "shared":
-        return split
-    from app.db.models import Stop
-    owner = (
-        await session.execute(select(Stop.owner_username).where(Stop.slug == stop_slug))
-    ).scalar_one_or_none()
-    if not owner:
-        return split
-    return "payer_only" if owner.lower() == payer.username.lower() else "other_only"
 
 
 _INSTALLMENTS_MAX = 4
@@ -345,10 +313,9 @@ async def handle_capture(session, user: User, wa_id: str, text: str, today: date
 
     # La fecha del mensaje elige la parada mirando el itinerario (un gasto futuro
     # en Interlaken cae en la parada del 3-sep) y además se persiste como fecha
-    # de pago. La ciudad la define el remitente, no el pagador: si Katia carga
-    # "pagó bruno 30" desde Pititas, el gasto ocurrió donde está ella.
+    # de pago.
     stop_slug, city_name, place_currency = await resolve_place(
-        session, parsed.payment_date or today, parsed.city, user.username
+        session, parsed.payment_date or today, parsed.city
     )
     if parsed.currency is None:
         parsed.currency = place_currency
@@ -363,10 +330,6 @@ async def handle_capture(session, user: User, wa_id: str, text: str, today: date
     if parsed.paid_by and parsed.paid_by != user.username:
         payer = (await user_by_username(session, parsed.paid_by)) or user
     other = await other_user(session, payer)
-
-    # Gastos en paradas con dueño (Pititas/Portugal) van al dueño por default.
-    if not parsed.is_settlement:
-        parsed.split = await owner_split(session, stop_slug, payer, parsed.split)
 
     # Regla: TC de la fecha de pago, capeada a hoy — pasada => histórico
     # Frankfurter; futura => proxy de hoy (se ajusta al liquidar, app/due.py).
@@ -447,7 +410,7 @@ async def handle_capture_batch(session, user: User, wa_id: str, text: str, today
     for item in items:
         item.description = normalize_description(item.description, nouns)
         stop_slug, city_name, place_currency = await resolve_place(
-            session, item.place_date or item.payment_date or today, item.city, user.username
+            session, item.place_date or item.payment_date or today, item.city
         )
         currency = item.currency or place_currency
         if item.is_settlement:
@@ -457,10 +420,6 @@ async def handle_capture_batch(session, user: User, wa_id: str, text: str, today
         payer = user
         if item.paid_by and item.paid_by != user.username:
             payer = (await user_by_username(session, item.paid_by)) or user
-        # Gastos en paradas con dueño (Pititas/Portugal) van al dueño por default.
-        split = item.split if item.is_settlement else await owner_split(
-            session, stop_slug, payer, item.split
-        )
         # Regla: TC de la fecha de pago, capeada a hoy (proxy si es futura).
         # El neto (bruto - cashback) es lo que se convierte a USD.
         status = _payment_status(item.payment_date, today)
@@ -474,7 +433,7 @@ async def handle_capture_batch(session, user: User, wa_id: str, text: str, today
             type="settlement" if item.is_settlement else "expense",
             amount=item.amount, currency=currency, amount_usd=amount_usd,
             fx_rate=rate, fx_source=map_fx_source(src, currency), paid_by=payer.id,
-            split=split, description=item.description, category_id=cat_id,
+            split=item.split, description=item.description, category_id=cat_id,
             stop_slug=stop_slug, city_name=city_name,
             payment_date=item.payment_date, status=status,
             cashback_kind=item.cashback_kind, cashback_value=item.cashback_value,

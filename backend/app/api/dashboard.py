@@ -50,7 +50,7 @@ async def load_trip_pace(session: AsyncSession, user: User) -> tuple[dict, date]
     lodging_id = (
         await session.execute(select(Category.id).where(Category.name == "Alojamiento"))
     ).scalar_one_or_none()
-    today = today_in_tz(await resolve_trip_timezone(session, user.username))
+    today = today_in_tz(await resolve_trip_timezone(session))
 
     return (
         build_trip_pace(
@@ -58,7 +58,6 @@ async def load_trip_pace(session: AsyncSession, user: User) -> tuple[dict, date]
             movements,
             lodging_category_id=lodging_id,
             user_id=user.id,
-            username=user.username,
             today=today,
         ),
         today,

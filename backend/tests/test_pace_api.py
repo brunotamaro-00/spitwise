@@ -135,32 +135,3 @@ async def test_pace_excludes_other_only_consumption(app_client, monkeypatch):
     assert j["trip"]["total_usd"] == "90.00"
     paris = {c["stop_slug"]: c for c in j["cities"]}["paris"]
     assert paris["total_usd"] == "0.00"
-
-
-async def test_pace_pititas_visible_for_both(app_client, monkeypatch):
-    """Parada local de katia con gasto compartido: bruno la ve en su pace,
-    pero sus fechas no suman noches a su itinerario (overlap con Portugal)."""
-    from app.db.models import Movement, Stop, User
-
-    h = await _seed_and_auth(app_client)
-    async with app_client._maker() as s:
-        katia = (await s.execute(select(User).where(User.username == "katia"))).scalar_one()
-        s.add_all([
-            Stop(slug="portugal", order=3, name="Portugal",
-                 arrival_date=date(2026, 9, 4), departure_date=date(2026, 9, 12)),
-            Stop(slug="pititas", order=4, name="Pititas", country_flag="👭",
-                 arrival_date=date(2026, 9, 4), departure_date=date(2026, 9, 12),
-                 is_local=True, owner_username="katia"),
-            Movement(type="expense", amount=Decimal("40"), currency="EUR",
-                     amount_usd=Decimal("40"), fx_rate=Decimal("1"), fx_source="frankfurter",
-                     paid_by=katia.id, split="shared", category_id=None,
-                     stop_slug="pititas", city_name="Pititas",
-                      created_by=katia.id),
-        ])
-        await s.commit()
-    _freeze_today(monkeypatch, date(2026, 7, 1))
-    j = (await app_client.get("/api/v1/dashboard/pace", headers=h)).json()
-    cities = {c["stop_slug"]: c for c in j["cities"]}
-    assert cities["pititas"]["total_usd"] == "20.00"  # mitad de 40
-    # Noches: Londres 3 + París 3 + Portugal 8 = 14 (Pititas solapa, no suma).
-    assert j["trip"]["total_nights"] == 14

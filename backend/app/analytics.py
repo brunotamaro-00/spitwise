@@ -58,8 +58,8 @@ def lived_days(stop, today: date) -> int:
 
 
 def itinerary_dates(stops) -> set[date]:
-    """Fechas (noches) del itinerario, deduplicadas: paradas que solapan
-    (Katia en Pititas mientras Bruno está en Portugal) no duplican días."""
+    """Fechas (noches) del itinerario, deduplicadas: dos paradas que se solapan
+    no cuentan dos veces el mismo día."""
     days: set[date] = set()
     for s in stops:
         if not (s.arrival_date and s.departure_date):
@@ -69,11 +69,6 @@ def itinerary_dates(stops) -> set[date]:
             days.add(d)
             d += timedelta(days=1)
     return days
-
-
-def _visible(stops, username: str | None):
-    u = (username or "").strip().lower() or None
-    return [s for s in stops if s.owner_username is None or s.owner_username == u]
 
 
 def _project(cities, total_nights: int, general: Decimal) -> Decimal | None:
@@ -102,24 +97,21 @@ def build_trip_pace(
     *,
     lodging_category_id: int | None,
     user_id: int,
-    username: str | None,
     today: date,
 ) -> dict:
     """Arma el bloque de ritmo del viaje + una fila por ciudad.
 
-    `stops` = todas las filas Stop; acá se filtra visibilidad (paradas con
-    owner ajeno solo aparecen si el usuario tiene gastos imputados ahí).
+    `stops` = todas las filas Stop. El itinerario es el mismo para los dos; lo
+    personal es el gasto, que sale de `user_share`.
     Devuelve Decimals/None crudos; el endpoint serializa.
     """
-    visible = _visible(stops, username)
     by_slug = {s.slug: s for s in stops}
 
-    # Itinerario del usuario: base del promedio y del devengado global.
-    itinerary = [s for s in visible if not s.is_candidate and not s.is_archived]
+    # Base del promedio y del devengado global.
+    itinerary = [s for s in stops if not s.is_candidate and not s.is_archived]
     # Qué paradas cuentan en `total_nights`. Se expone por fila (`in_itinerary`)
     # porque `app/budget.py` consume estas filas y necesita la misma frontera:
-    # Pititas le aparece a Bruno si gastó ahí, pero sus noches no son suyas, y
-    # sumarlas al presupuesto del viaje le inventaría 8 noches que no viaja.
+    # una candidata o archivada con gastos tiene fila, pero no suma noches.
     itin_slugs = {s.slug for s in itinerary}
     trip_days = itinerary_dates(itinerary)
     total_nights = len(trip_days)
@@ -154,9 +146,8 @@ def build_trip_pace(
             )
         row["count"] += 1
 
-    # Filas: itinerario visible (sin candidatas) + cualquier parada ajena
-    # donde el usuario tenga gastos (Bruno sigue viendo Pititas).
-    row_slugs = {s.slug for s in visible if not s.is_candidate}
+    # Filas: todo menos candidatas, más las candidatas donde ya haya gasto.
+    row_slugs = {s.slug for s in stops if not s.is_candidate}
     row_slugs |= set(per_stop)
     row_stops = sorted(
         (by_slug[slug] for slug in row_slugs),

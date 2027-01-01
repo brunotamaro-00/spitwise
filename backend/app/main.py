@@ -14,7 +14,6 @@ from app.categories.seed import seed_categories
 from app.config import get_settings, parse_cors
 from app.db.engine import get_sessionmaker
 from app.due import ensure_due_settled
-from app.stops_local import seed_local_stops
 from app.users import seed_users_from_env
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -67,8 +66,6 @@ async def lifespan(app: FastAPI):
             # Contenido del Q&A de viaje (guías + notas): mismo criterio.
             await sync_guides(session)
             await sync_notes(session)
-        # Después del sync: el orden de Pititas se deriva del snapshot.
-        await seed_local_stops(session)
         # Pendings vencidos durante un deploy sin tráfico: una pasada al boot.
         await ensure_due_settled(session)
     yield

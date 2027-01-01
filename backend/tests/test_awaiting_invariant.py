@@ -201,23 +201,3 @@ async def test_patch_only_cashback_value_keeps_kind(app_client):
     assert r2.status_code == 200, r2.text
     assert r2.json()["cashback_kind"] == "pct"
     assert r2.json()["amount_usd"] == "95.00"
-
-
-async def test_create_on_owned_stop_splits_to_owner_from_web(app_client):
-    """owner_split vivía solo en el bot: el mismo gasto se repartía distinto
-    según se cargara por WhatsApp o por la web."""
-    from app.db.models import Stop
-
-    h = await _auth(app_client)
-    async with app_client._maker() as s:
-        s.add(Stop(slug="pititas", name="Pititas", order=99, is_local=True,
-                   owner_username="katia", arrival_date=date(2026, 7, 1),
-                   departure_date=date(2026, 7, 10)))
-        await s.commit()
-
-    # Paga Bruno un gasto de la parada de Katia => other_only (es de ella).
-    r = await app_client.post("/api/v1/movements", headers=h, json={
-        "amount": "40.00", "currency": "USD", "stop_slug": "pititas", "split": "shared",
-    })
-    assert r.status_code == 201, r.text
-    assert r.json()["split"] == "other_only"

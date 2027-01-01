@@ -39,10 +39,9 @@ async def _setup(db_session):
     db_session.add_all([
         Stop(slug="lisboa", order=1, name="Lisboa", country="Portugal",
              arrival_date=date(2026, 8, 12), departure_date=date(2026, 8, 22),
-             currency_code="EUR", owner_username="bruno"),
-        Stop(slug="pititas", order=2, name="Pititas", arrival_date=date(2026, 9, 1),
-             departure_date=date(2026, 9, 10), currency_code="EUR",
-             is_local=True, owner_username="katia"),
+             currency_code="EUR"),
+        Stop(slug="porto", order=2, name="Porto", arrival_date=date(2026, 9, 1),
+             departure_date=date(2026, 9, 10), currency_code="EUR"),
     ])
     for cur in ("EUR", "CHF", "GBP"):
         db_session.add(FxRate(currency=cur, rate_date=TODAY, rate_to_usd=Decimal("1.10")))
@@ -171,9 +170,10 @@ async def test_dispatcher_passes_only_the_senders_last_expense(db_session):
     assert llm.last_kwargs["last_expense"] is None  # el gasto de Katia no viaja al prompt
 
 
-# --- paridad captura / edición en owner split --------------------------------
+# --- edición de ciudad --------------------------------------------------------
 
-async def test_moving_a_shared_expense_to_an_owner_stop_applies_owner_split(db_session):
+async def test_moving_an_expense_to_another_city_keeps_its_split(db_session):
+    """Portugal es un tramo de los dos: cambiar la ciudad no cambia el reparto."""
     u1, _ = await _setup(db_session)
     mv = Movement(type="expense", amount=Decimal("20"), currency="EUR",
                   amount_usd=Decimal("22"), fx_rate=Decimal("1.1"), fx_source="cache",
@@ -181,22 +181,8 @@ async def test_moving_a_shared_expense_to_an_owner_stop_applies_owner_split(db_s
                   stop_slug="lisboa", city_name="Lisboa", status="confirmed")
     db_session.add(mv)
     await db_session.commit()
-    await apply_edit_to(db_session, u1, mv, {"city": "Pititas"}, TODAY)
-    # Pititas es de Katia y paga Bruno: el gasto queda de ella (other_only).
-    assert (mv.stop_slug, mv.split) == ("pititas", "other_only")
-
-
-async def test_explicit_split_in_the_same_edit_wins_over_owner(db_session):
-    u1, _ = await _setup(db_session)
-    mv = Movement(type="expense", amount=Decimal("20"), currency="EUR",
-                  amount_usd=Decimal("22"), fx_rate=Decimal("1.1"), fx_source="cache",
-                  description="Super", paid_by=u1.id, split="shared", created_by=u1.id,
-                  stop_slug="lisboa", city_name="Lisboa", status="confirmed")
-    db_session.add(mv)
-    await db_session.commit()
-    await apply_edit_to(db_session, u1, mv,
-                        {"city": "Pititas", "only_user": "shared"}, TODAY)
-    assert mv.split == "shared"
+    await apply_edit_to(db_session, u1, mv, {"city": "Porto"}, TODAY)
+    assert (mv.stop_slug, mv.split) == ("porto", "shared")
 
 
 # --- estados ------------------------------------------------------------------

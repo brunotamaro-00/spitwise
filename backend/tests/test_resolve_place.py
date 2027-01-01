@@ -28,13 +28,13 @@ async def test_explicit_city_matches_without_accent(db_session):
     """El teclado del celular no siempre pone la tilde: 'Zurich' es 'Zúrich'.
     Sin folding, el match fallaba y el gasto iba a la parada de la fecha."""
     await _stops(db_session)
-    slug, name, cur = await resolve_place(db_session, TODAY, "Zurich", "bruno")
+    slug, name, cur = await resolve_place(db_session, TODAY, "Zurich")
     assert (slug, name, cur) == ("zurich", "Zúrich", "CHF")
 
 
 async def test_explicit_city_matches_case_insensitive(db_session):
     await _stops(db_session)
-    slug, _, _ = await resolve_place(db_session, TODAY, "  ZÚRICH ", "bruno")
+    slug, _, _ = await resolve_place(db_session, TODAY, "  ZÚRICH ")
     assert slug == "zurich"
 
 
@@ -42,7 +42,7 @@ async def test_explicit_city_ignores_archived_stop(db_session):
     """Una parada archivada no la ofrece el prompt ni la acepta la API web:
     matchearla acá resucitaba de atrás una ciudad que ya no existe."""
     await _stops(db_session, is_archived=True)
-    slug, name, _ = await resolve_place(db_session, TODAY, "Zúrich", "bruno")
+    slug, name, _ = await resolve_place(db_session, TODAY, "Zúrich")
     # No matchea la archivada: cae a la parada de la fecha (Lisboa).
     assert (slug, name) == ("lisboa", "Lisboa")
 
@@ -50,11 +50,11 @@ async def test_explicit_city_ignores_archived_stop(db_session):
 async def test_unknown_city_falls_back_to_date_stop(db_session):
     """Day-trip: 'Sintra' no es parada, el gasto va a donde se duerme ese día."""
     await _stops(db_session)
-    slug, name, _ = await resolve_place(db_session, TODAY, "Sintra", "bruno")
+    slug, name, _ = await resolve_place(db_session, TODAY, "Sintra")
     assert (slug, name) == ("lisboa", "Lisboa")
 
 
 async def test_no_city_out_of_range_is_general(db_session):
     await _stops(db_session)
-    slug, name, cur = await resolve_place(db_session, date(2026, 12, 25), None, "bruno")
+    slug, name, cur = await resolve_place(db_session, date(2026, 12, 25), None)
     assert (slug, name, cur) == (None, None, "USD")

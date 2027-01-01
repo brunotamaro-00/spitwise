@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import copy
 from app.bot.capture import (
-    _category_id, other_user, owner_split, resolve_place, user_by_username,
+    _category_id, other_user, resolve_place, user_by_username,
 )
 from app.bot.pending import close_pending, create_pending, load_pending, new_token
 from app.bot.render import (
@@ -204,8 +204,7 @@ async def _cat_name(session, mv: Movement) -> str | None:
     )).scalar_one_or_none()
 
 
-async def apply_changes(session, mv: Movement, changes: dict, today: date,
-                        username: str | None = None) -> list[tuple[str, str, str]]:
+async def apply_changes(session, mv: Movement, changes: dict, today: date) -> list[tuple[str, str, str]]:
     """Aplica cambios a un movimiento con recálculo en cascada. Devuelve diffs (label, antes, después)."""
     diffs: list[tuple[str, str, str]] = []
 
@@ -261,28 +260,10 @@ async def apply_changes(session, mv: Movement, changes: dict, today: date,
     new_date = changes.get("date")
     date_changed = False
     if "city" in changes and mv.type != "settlement":
-        slug, city, _cur = await resolve_place(
-            session, new_date or today, changes["city"], username
-        )
+        slug, city, _cur = await resolve_place(session, new_date or today, changes["city"])
         if (slug, city) != (mv.stop_slug, mv.city_name):
             diffs.append(("📍", mv.city_name or "Sin ciudad", city or "Sin ciudad"))
             mv.stop_slug, mv.city_name = slug, city
-            # Paridad con la captura (invariante 8): mover un gasto COMPARTIDO a
-            # una parada con dueño lo hace de esa persona, igual que si hubiera
-            # nacido ahí. Solo pisa el default: un split individual explícito —
-            # sea de este mismo edit o el que ya tenía— se respeta.
-            if (mv.split == "shared" and "only_user" not in changes
-                    and "split" not in changes):
-                payer = (await session.execute(
-                    select(User).where(User.id == mv.paid_by)
-                )).scalar_one_or_none()
-                new_split = await owner_split(session, slug, payer, mv.split) if payer else mv.split
-                if new_split != mv.split:
-                    other = await other_user(session, payer)
-                    other_name = other.username.capitalize() if other else "el otro"
-                    diffs.append(("÷", split_label(mv.split, payer.username.capitalize(), other_name),
-                                  split_label(new_split, payer.username.capitalize(), other_name)))
-                    mv.split = new_split
     if new_date is not None and mv.type != "settlement" and new_date != mv.payment_date:
         diffs.append(("📅", fmt_date(mv.payment_date or mv.created_at.date()), fmt_date(new_date)))
         mv.payment_date = new_date
@@ -409,7 +390,7 @@ async def apply_edit_to(session, user: User, mv: Movement, changes: dict, today:
         if reason:
             warning = f"\n{copy.H_WARN} {reason}"
     changes = {k: v for k, v in changes.items() if k != "amount_is_total"}
-    diffs = await apply_changes(session, mv, changes, today, user.username)
+    diffs = await apply_changes(session, mv, changes, today)
     if not diffs:
         return text_reply("Nada que cambiar: ya estaba así. 👌" + warning)
     return text_reply(edit_card(mv, diffs) + warning)

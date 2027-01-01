@@ -15,7 +15,6 @@ def _stop(slug, order=1, arrival=None, departure=None, **kw):
         slug=slug, order=order, name=slug.title(), country_flag=None,
         arrival_date=arrival, departure_date=departure,
         is_transit=False, is_candidate=False, is_archived=False,
-        is_local=False, owner_username=None,
     )
     base.update(kw)
     return SimpleNamespace(**base)
@@ -28,10 +27,10 @@ def _mov(slug, usd, cat=OTHER, split="shared", paid_by=1):
     )
 
 
-def _pace(stops, movements, today, username="bruno", user_id=1):
+def _pace(stops, movements, today, user_id=1):
     return build_trip_pace(
         stops, movements, lodging_category_id=LODGING,
-        user_id=user_id, username=username, today=today,
+        user_id=user_id, today=today,
     )
 
 
@@ -145,7 +144,7 @@ def test_shares_respected():
     ]
     data = _pace(stops, movs, today=date(2026, 9, 1), user_id=1)
     assert _city(data, "roma")["total_usd"] == Decimal("40")
-    data_katia = _pace(stops, movs, today=date(2026, 9, 1), user_id=2, username="katia")
+    data_katia = _pace(stops, movs, today=date(2026, 9, 1), user_id=2)
     assert _city(data_katia, "roma")["total_usd"] == Decimal("100")
 
 
@@ -183,34 +182,33 @@ def test_zero_night_stop_accrues_on_arrival():
     assert after["trip"]["accrued_usd"] == Decimal("25")
 
 
-def test_other_owned_stop_visible_only_with_spend():
-    """Pititas (owner katia) solo aparece en el pace de bruno si él tiene parte
-    de algún gasto ahí; y sus fechas nunca suman al N de bruno."""
+def test_itinerary_is_the_same_for_both_travelers():
+    """Lo personal es el gasto, no el recorrido: una ciudad donde pagó uno solo
+    sigue siendo una parada del otro, con sus noches."""
     stops = [
-        _stop("portugal", order=1, arrival=date(2026, 9, 4), departure=date(2026, 9, 12)),
-        _stop("pititas", order=2, arrival=date(2026, 9, 4), departure=date(2026, 9, 12),
-              is_local=True, owner_username="katia"),
+        _stop("lisboa", order=1, arrival=date(2026, 9, 4), departure=date(2026, 9, 9)),
+        _stop("porto", order=2, arrival=date(2026, 9, 9), departure=date(2026, 9, 12)),
     ]
-    no_spend = _pace(stops, [_mov("portugal", "80")], today=date(2026, 9, 6))
-    assert [c["stop_slug"] for c in no_spend["cities"]] == ["portugal"]
-    assert no_spend["trip"]["total_nights"] == 8
+    movs = [_mov("lisboa", "80"), _mov("porto", "40", split="payer_only")]
+    for user_id, porto in ((1, "40"), (2, "0")):
+        data = _pace(stops, movs, today=date(2026, 9, 10), user_id=user_id)
+        assert data["trip"]["total_nights"] == 8
+        assert [c["in_itinerary"] for c in data["cities"]] == [True, True]
+        assert _city(data, "lisboa")["total_usd"] == Decimal("40")
+        assert _city(data, "porto")["total_usd"] == Decimal(porto)
 
-    with_spend = _pace(
-        stops, [_mov("portugal", "80"), _mov("pititas", "40")], today=date(2026, 9, 6)
-    )
-    assert {c["stop_slug"] for c in with_spend["cities"]} == {"portugal", "pititas"}
-    assert with_spend["trip"]["total_nights"] == 8  # sigue sin duplicar días
-    # `in_itinerary` marca la frontera de total_nights: la fila de Pititas existe
-    # (bruno gastó ahí) pero sus 8 noches no son suyas. app/budget.py depende de
-    # esto para no inventarle 8 noches de presupuesto.
-    assert _city(with_spend, "portugal")["in_itinerary"] is True
-    assert _city(with_spend, "pititas")["in_itinerary"] is False
-    # Para katia, pititas es propia: mismas 8 noches (overlap dedup).
-    katia = _pace(
-        stops, [_mov("pititas", "40")], today=date(2026, 9, 6),
-        username="katia", user_id=2,
-    )
-    assert katia["trip"]["total_nights"] == 8
+
+def test_candidate_with_spend_has_a_row_but_no_nights():
+    """`in_itinerary` marca la frontera de total_nights: app/budget.py depende de
+    esto para no presupuestar noches que todavía no son del viaje."""
+    stops = [
+        _stop("lisboa", order=1, arrival=date(2026, 9, 4), departure=date(2026, 9, 9)),
+        _stop("bled", order=2, arrival=date(2026, 9, 9), departure=date(2026, 9, 12),
+              is_candidate=True),
+    ]
+    data = _pace(stops, [_mov("bled", "40")], today=date(2026, 9, 6))
+    assert _city(data, "bled")["in_itinerary"] is False
+    assert data["trip"]["total_nights"] == 5
 
 
 def test_itinerary_dates_dedups_overlap():

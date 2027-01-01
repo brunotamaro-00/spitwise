@@ -1,6 +1,6 @@
 {
   "app.llm.client._SYSTEM": {
-    "sha256": "d50bbde307b40e0c22e896b8e7bda37f798741eb6d1f55e57a8dc33f667a6edc",
+    "sha256": "1cf45483652355987dbb71381d9018d4922028ceea1e86f2c9c35cc2c3e5fdf7",
     "que_cubre": "Clasificación de intent + extracción de campos (gastos, cuotas, edits, canal viaje, notas dictadas). Dos bordes: las preguntas de presupuesto ('¿vamos bien?') son 'question', no 'trip_question' (el canal financiero las deflecta a la app); y 'anotá que...' es 'trip_note' aunque mencione plata, nunca un gasto. Y preguntar por un documento guardado ('¿tenemos la entrada?') es 'trip_question', no 'question': 'entrada'/'pasaje' ahí nombran un archivo, no un gasto.",
     "scenarios": [
       "cuotas-total",

@@ -66,8 +66,8 @@ class ParsedMessage:
     # Fecha con la que se elige la PARADA, cuando difiere de payment_date. La
     # setea `expand_installments`: las cuotas de un mismo gasto comparten lugar
     # (el del gasto), aunque cada una se pague en su fecha. Sin esto, "30% hoy y
-    # el resto el 3-sep" mandaba las dos mitades a ciudades distintas — y con
-    # `owner_split` de por medio, a splits distintos. None => usar payment_date.
+    # el resto el 3-sep" mandaba las dos mitades a ciudades distintas.
+    # None => usar payment_date.
     place_date: date | None = None
     city: str | None = None  # None => itinerario estricto por fecha (fuera de rango => General)
     # Cashback de tarjeta. kind='pct' (value=%) | 'amount' (value=monto fijo en la
@@ -265,7 +265,7 @@ async def parse_message(
     alcanza con `category_names` (API vieja, usada en tests).
 
     `city_names` = paradas del itinerario: sin ellas el LLM solo reconoce ciudades
-    por cultura general y se pierde las de nombre propio (Pititas, Highlands…).
+    por cultura general y se pierde las de nombre propio (Highlands, Jungfrau…).
 
     `last_expense` = resumen del gasto recién cargado (si sigue fresco): permite
     pescar correcciones naturales ('contalo solo para katia') como intent='edit'.

@@ -63,34 +63,19 @@ def _shares(movements: list[Movement], user: User | None) -> list[tuple[Movement
     return [(m, s) for m in movements if (s := user_share(m, user.id)) > 0]
 
 
-async def _local_slugs(session: AsyncSession) -> list[str]:
-    """Slugs `is_local` (hoy Pititas). El listado `/cities/spend` los omite para
-    no mezclarlos con el spine de Andiamo; `/cities/spend-detail` sí los sirve
-    porque Andiamo tiene página propia (`/stops/pititas`) y pide el detalle."""
-    return list(
-        (await session.execute(select(Stop.slug).where(Stop.is_local.is_(True)))).scalars().all()
-    )
-
-
 @router.get("/cities/spend", response_model=list[CitySpendPublicOut])
 async def cities_spend(
     slug: str | None = Query(default=None),
     _: None = Depends(require_api_key),
     session: AsyncSession = Depends(get_session),
 ) -> list[CitySpendPublicOut]:
-    """Total del hogar (gross amount_usd de expenses), no share personal.
-    Excluye stops locales del listado agregado; el detalle por slug los expone."""
+    """Total del hogar (gross amount_usd de expenses), no share personal."""
     stmt = (
         select(Movement.stop_slug, Movement.city_name,
                func.sum(Movement.amount_usd), func.count())
         .where(_EXPENSE)
         .group_by(Movement.stop_slug, Movement.city_name)
     )
-    local = await _local_slugs(session)
-    if local:
-        stmt = stmt.where(
-            func.coalesce(Movement.stop_slug, "").not_in(local)
-        )
     if slug:
         stmt = stmt.where(Movement.stop_slug == slug)
     rows = (await session.execute(stmt)).all()
@@ -112,8 +97,7 @@ async def cities_spend_detail(
     del hogar; con él, la parte de esa persona (`user_share`: mitad de un
     compartido, entero de un payer_only/other_only suyo) y los gastos privados
     del otro quedan afuera.
-    Siempre 200: slug desconocido => ceros y arrays vacíos (nunca 404).
-    Incluye stops locales (Pititas): Andiamo los renderiza en `/stops/[slug]`."""
+    Siempre 200: slug desconocido => ceros y arrays vacíos (nunca 404)."""
     who = await _resolve_user(session, user)
     base = select(Movement).where(_EXPENSE, Movement.stop_slug == slug)
     movements = list((await session.execute(base)).scalars().all())

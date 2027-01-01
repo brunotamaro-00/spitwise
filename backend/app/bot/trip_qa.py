@@ -148,7 +148,7 @@ async def _trip_context_snapshot(session, today: date) -> str:
             "preguntan por algo recién cargado, aclaralo."
         )
 
-    stop = await place_for_date(session, today, None)
+    stop = await place_for_date(session, today)
     if stop is not None:
         lines.append(f"- Parada de hoy: {stop.name} (slug {stop.slug})")
         upcoming = (await session.execute(

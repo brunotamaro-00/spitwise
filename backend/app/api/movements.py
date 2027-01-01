@@ -9,7 +9,6 @@ from app.api.auth import get_current_user
 from app.api.schemas import MovementConfirm, MovementIn, MovementOut, MovementUpdate
 from app.balance import UNSETTLED
 from app.bot.active_stop import place_for_date, resolve_trip_timezone
-from app.bot.capture import owner_split
 from app.cashback import net_amount, validate_cashback
 from app.db.engine import get_session
 from app.db.models import Movement, Stop, User
@@ -22,9 +21,8 @@ router = APIRouter(prefix="/movements", tags=["movements"])
 _TWO = Decimal("0.01")
 
 
-async def _load_today(session: AsyncSession, username: str | None = None):
-    tz = await resolve_trip_timezone(session, username)
-    return today_in_tz(tz)
+async def _load_today(session: AsyncSession):
+    return today_in_tz(await resolve_trip_timezone(session))
 
 
 async def _stop_by_slug(session: AsyncSession, slug: str) -> Stop:
@@ -41,12 +39,12 @@ async def _stop_by_slug(session: AsyncSession, slug: str) -> Stop:
     return stop
 
 
-async def _derive_place(session: AsyncSession, body, username: str, today) -> tuple[str | None, str | None]:
+async def _derive_place(session: AsyncSession, body, today) -> tuple[str | None, str | None]:
     """(stop_slug, city_name) según las reglas: slug explícito validado, o parada de hoy."""
     if body.stop_slug is not None:
         stop = await _stop_by_slug(session, body.stop_slug)
         return stop.slug, stop.name
-    stop = await place_for_date(session, today, username)
+    stop = await place_for_date(session, today)
     return (stop.slug, stop.name) if stop is not None else (None, None)
 
 
@@ -56,12 +54,12 @@ async def create_movement(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> Movement:
-    today = await _load_today(session, user.username)
+    today = await _load_today(session)
     # `general` (o un saldo) => sin ciudad; si no, parada explícita validada o la de hoy.
     if body.general or body.type == "settlement":
         stop_slug, city_name = None, None
     else:
-        stop_slug, city_name = await _derive_place(session, body, user.username, today)
+        stop_slug, city_name = await _derive_place(session, body, today)
     # Saldos: siempre de hoy. status lo deriva el server, nunca el cliente.
     payment_date = None if body.type == "settlement" else body.payment_date
     mv_status = "pending" if payment_date is not None and payment_date > today else "confirmed"
@@ -90,16 +88,6 @@ async def create_movement(
         )
         fx_source = map_fx_source(src, body.currency)
 
-    # Paradas con dueño (Pititas/Portugal): el gasto es de esa persona por
-    # default, igual que por el bot. Estaba solo en el camino de WhatsApp, así
-    # que el mismo gasto se repartía distinto según por dónde se cargara.
-    payer_id = body.paid_by or user.id
-    split = body.split
-    if body.type == "expense":
-        payer = (await session.execute(select(User).where(User.id == payer_id))).scalar_one_or_none()
-        if payer is not None:
-            split = await owner_split(session, stop_slug, payer, split)
-
     mv = Movement(
         type=body.type,
         amount=body.amount,
@@ -107,8 +95,8 @@ async def create_movement(
         amount_usd=amount_usd,
         fx_rate=rate,
         fx_source=fx_source,
-        paid_by=payer_id,
-        split=split,
+        paid_by=body.paid_by or user.id,
+        split=body.split,
         description=normalize_description(body.description, await load_proper_nouns(session)),
         category_id=None if body.type == "settlement" else body.category_id,
         stop_slug=stop_slug,
@@ -181,8 +169,8 @@ async def update_movement(
 
     # Ciudad: slug explícito validado (deriva city_name), null explícito => parada de hoy.
     if "stop_slug" in sent and mv.type != "settlement":
-        today = await _load_today(session, user.username)
-        mv.stop_slug, mv.city_name = await _derive_place(session, body, user.username, today)
+        today = await _load_today(session)
+        mv.stop_slug, mv.city_name = await _derive_place(session, body, today)
 
     # general=True => forzar sin ciudad.
     if "general" in sent and body.general:
@@ -207,7 +195,7 @@ async def update_movement(
         and body.payment_date != mv.payment_date
     )
     if pay_changed:
-        today = await _load_today(session, user.username)
+        today = await _load_today(session)
         mv.payment_date = body.payment_date
         # Un awaiting conserva su estado: solo POST /confirm lo mete al balance.
         mv.status = next_status_for_date(mv.status, body.payment_date, today)
@@ -227,7 +215,7 @@ async def update_movement(
         mv.fx_source = "manual"
         mv.amount_usd = (net * mv.fx_rate).quantize(_TWO, rounding=ROUND_HALF_UP)
     elif fx_inputs_changed:
-        today = await _load_today(session, user.username)
+        today = await _load_today(session)
         # Regla: TC de la fecha de pago, capeada a hoy. `reprice_movement` respeta
         # las tasas lockeadas (manual / awaiting) y no pisa una tasa buena con el
         # fallback de un proveedor caído.
@@ -264,7 +252,7 @@ async def confirm_movement(
     # de carga: `settle_due_movements` filtra por status='pending' y nunca lo
     # volvería a mirar, así que el TC real de la fecha de pago se perdería.
     if mv.payment_date is not None:
-        today = await _load_today(session, user.username)
+        today = await _load_today(session)
         if mv.payment_date > today + timedelta(days=1):
             raise HTTPException(
                 status_code=409,

@@ -2,7 +2,7 @@
 
 No valida cómo interpreta el LLM (eso solo se ve con el modelo real): valida
 que las paradas y las reglas de split lleguen al texto, que es lo que faltaba
-cuando el bot no reconoció "Pititas" y leyó "solo Katia" como "pagó Katia".
+cuando el bot no reconoció "Highlands" y leyó "solo Katia" como "pagó Katia".
 """
 from datetime import date
 
@@ -11,18 +11,18 @@ from app.llm.client import _render_system, _render_user
 CATS = ["Comida", "Otros"]
 USERS = ["bruno", "katia"]
 TODAY = date(2026, 9, 6)
-CITIES = ["París", "Portugal", "Pititas", "Estrasburgo"]
+CITIES = ["París", "Portugal", "Highlands", "Estrasburgo"]
 
 
-def _user_prompt(text="10 usd pititas en coca cola", cities=CITIES, sender="bruno"):
+def _user_prompt(text="10 usd highlands en coca cola", cities=CITIES, sender="bruno"):
     return _render_user(text, TODAY, CATS, USERS, sender, None, cities)
 
 
 def test_las_paradas_van_en_el_prompt():
-    """Sin esto el LLM solo reconoce ciudades por cultura general: 'Pititas' es
-    un nombre inventado y lo mandaba a la descripción."""
+    """Sin esto el LLM solo reconoce ciudades por cultura general: 'Highlands' no
+    es una ciudad y lo mandaba a la descripción."""
     p = _user_prompt()
-    assert "Pititas" in p
+    assert "Highlands" in p
     assert "Portugal" in p and "Estrasburgo" in p
 
 
@@ -62,7 +62,7 @@ def test_el_reparto_lo_calcula_el_server_no_el_llm():
 
 def test_ciudad_desconocida_no_se_mapea_a_una_parada():
     """'Sintra' no está en el catálogo: tiene que volver tal cual, nunca
-    reemplazada por una parada 'parecida' (bug real: Sintra → Pititas)."""
+    reemplazada por una parada 'parecida' (bug real: Sintra → otra parada)."""
     s = _render_system(USERS, "bruno").lower()
     assert "tal cual" in s
     assert "parecida" in s

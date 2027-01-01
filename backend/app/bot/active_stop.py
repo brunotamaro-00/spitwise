@@ -13,30 +13,20 @@ async def _get_state(session: AsyncSession, wa_id: str) -> WhatsAppSessionState 
     ).scalar_one_or_none()
 
 
-def _by_priority(stops):
-    """Un stop propio del usuario gana sobre el compartido cuando solapan (p.ej.
-    Pititas vs Portugal del 4 al 11 de sept). Sin esto el empate sería arbitrario.
-    sorted() es estable: dentro de cada grupo se mantiene el orden por fecha."""
-    return sorted(stops, key=lambda s: (s.owner_username is None,))
-
-
 def _pick_stop(stops, d: date):
     """Parada activa 'hoy': rango arrival<=d<departure, o la última arribada (gaps/tránsito)."""
-    for s in _by_priority(stops):
+    for s in stops:
         if s.arrival_date and s.departure_date and s.arrival_date <= d < s.departure_date:
             return s
     arrived = [s for s in stops if s.arrival_date and s.arrival_date <= d]
     if not arrived:
         return stops[0]
-    # Última arribada; si varias comparten fecha (Pititas y Portugal empiezan el
-    # mismo día), gana la propia del usuario.
-    latest = max(s.arrival_date for s in arrived)
-    return _by_priority([s for s in arrived if s.arrival_date == latest])[0]
+    return max(arrived, key=lambda s: s.arrival_date)
 
 
 def _stop_in_range(stops, d: date):
     """Parada estricta: solo si d cae en [arrival, departure). Gaps y post-viaje => None."""
-    for s in _by_priority(stops):
+    for s in stops:
         if s.arrival_date and s.departure_date and s.arrival_date <= d < s.departure_date:
             return s
         # Sin departure_date: vigente desde arrival en adelante.
@@ -45,13 +35,8 @@ def _stop_in_range(stops, d: date):
     return None
 
 
-async def visible_stops(session: AsyncSession, username: str | None = None) -> list:
-    """Stops visibles para imputar los gastos de `username`.
-
-    Los stops con owner_username solo aplican a su dueño. Sin username (contextos
-    sin usuario, p.ej. la timezone del viaje) se descartan todos: nunca se imputa
-    a una parada ajena por defecto.
-    """
+async def itinerary_stops(session: AsyncSession) -> list:
+    """Paradas del itinerario en orden de llegada. Las mismas para los dos."""
     from app.db.models import Stop
     stops = (await session.execute(select(Stop).order_by(Stop.arrival_date))).scalars().all()
     if not stops:
@@ -62,19 +47,18 @@ async def visible_stops(session: AsyncSession, username: str | None = None) -> l
         if get_settings().andiamo_url:
             await sync_stops(session)
             stops = (await session.execute(select(Stop).order_by(Stop.arrival_date))).scalars().all()
-    u = (username or "").strip().lower() or None
-    return [s for s in stops if s.owner_username is None or s.owner_username == u]
+    return stops
 
 
-async def stop_for_date(session: AsyncSession, d: date, username: str | None = None):
+async def stop_for_date(session: AsyncSession, d: date):
     """Stop 'activo' (leniente) para timezone / WhatsApp hoy. Ver place_for_date para imputación."""
-    stops = await visible_stops(session, username)
+    stops = await itinerary_stops(session)
     return _pick_stop(stops, d) if stops else None
 
 
-async def place_for_date(session: AsyncSession, d: date, username: str | None = None):
+async def place_for_date(session: AsyncSession, d: date):
     """Stop para imputar un gasto a una fecha (bot + API web). Estricto: fuera de rango => None."""
-    stops = await visible_stops(session, username)
+    stops = await itinerary_stops(session)
     return _stop_in_range(stops, d) if stops else None
 
 
@@ -88,12 +72,8 @@ async def stop_name_for_slug(session: AsyncSession, slug: str | None) -> str | N
     return row.name if row else None
 
 
-async def resolve_trip_timezone(session: AsyncSession, username: str | None = None) -> str | None:
-    """Timezone de la parada activa por fecha (para today_in_tz). None => fallback default.
-
-    Con username, respeta su parada propia: durante Pititas (Europe/Paris) el
-    'hoy' de Katia no lo define Portugal (Europe/Lisbon), que va una hora atrás.
-    """
+async def resolve_trip_timezone(session: AsyncSession) -> str | None:
+    """Timezone de la parada activa por fecha (para today_in_tz). None => fallback default."""
     from datetime import time, timezone as _tz
     from zoneinfo import ZoneInfo
 
@@ -101,7 +81,7 @@ async def resolve_trip_timezone(session: AsyncSession, username: str | None = No
 
     # Aproximación de "hoy" con la tz default para elegir la parada (el error de ±1h no cambia la parada).
     probe = datetime.now(_tz.utc).astimezone(ZoneInfo(get_settings().trip_default_timezone)).date()
-    current = await stop_for_date(session, probe, username)
+    current = await stop_for_date(session, probe)
     return current.timezone if current else None
 
 

@@ -36,7 +36,7 @@ describe("textos que vienen de la API", () => {
     for (const text of ["Cena con los tíos", "Regalo · mamá", "constructor", "York"]) {
       expect(descriptionLabel(text)).toBe(text);
     }
-    expect(cityLabel("Pititas")).toBe("Pititas");
+    expect(cityLabel("Highlands")).toBe("Highlands");
   });
 
   it("cada categoría del catálogo tiene su nombre en inglés", () => {

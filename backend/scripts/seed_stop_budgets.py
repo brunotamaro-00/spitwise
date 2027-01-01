@@ -43,9 +43,6 @@ cambió de la fuente, no un número mágico ya digerido.
 - Lavandería: global en "Otros"; no se prorratea acá (antes iba en un uplift
   porque el transporte local tampoco estaba por ciudad; ahora sí lo está).
 
-**Pititas** es una sola parada local de 8 noches: se suman las filas
-Ámsterdam-Pititas (3n) + París-Pititas (5n) del doc y se divide por 8.
-
 **Highlands / Sur de Italia** agrupan varias paradas Andiamo (fort-william /
 portree / inverness · puglia / sicilia / calabria) bajo la misma banda $/día
 del bloque del doc.
@@ -72,8 +69,6 @@ CIUDADES: dict[str, tuple[int, tuple[float, float], tuple[float, float], tuple[f
     "paris":              (6,  (138, 222), (41, 55),  (150, 240)),
     "lisboa":             (5,  (85, 135),  (17, 33),  (50, 95)),
     "porto":              (3,  (51, 81),   (10, 19),  (35, 75)),
-    # Pititas = Ámsterdam 3n + París 5n (Katia). Sumadas; se dividen por 8.
-    "pititas":            (8,  (187, 299), (37, 77),  (120, 240)),
     "estrasburgo":        (2,  (44, 66),   (0, 11),   (15, 40)),
     "colmar":             (2,  (44, 66),   (0, 22),   (15, 32)),
     "friburgo":           (3,  (63, 96),   (0, 8),    (15, 35)),
@@ -109,7 +104,6 @@ BANDA_POR_SLUG = {
     "paris": "paris",
     "lisboa": "lisboa",
     "porto": "porto",
-    "pititas": "pititas",
     "estrasburgo": "estrasburgo",
     "colmar": "colmar",
     "friburgo": "friburgo",

@@ -38,6 +38,7 @@ from app.categories.seed import seed_categories
 from app.config import get_settings
 from app.db.engine import async_session_factory, make_engine
 from app.db.models import Category, Movement, Stop, StopBudget, User
+from app.spend import user_share
 from app.users import seed_users_from_env
 from demo_common import (
     REGION_DAILY,
@@ -158,6 +159,10 @@ async def _seed(engine, settings) -> None:
 
         await s.execute(delete(Movement))
         await s.execute(delete(StopBudget))
+        # Paradas que ya no están en Andiamo: el sync las archivó en vez de
+        # borrarlas porque tenían gastos, y esos gastos se acaban de ir. Sin esto
+        # quedaban para siempre como ciudades fantasma de un itinerario viejo.
+        await s.execute(delete(Stop).where(Stop.is_archived.is_(True)))
         _seed_budgets(s, (await s.execute(select(Stop))).scalars().all())
 
         stops = [
@@ -180,14 +185,13 @@ async def _seed(engine, settings) -> None:
             # que alimenta el banner "por confirmar" y la ciudad "reservada".
             lo, hi = REGION_DAILY[region]["lodging_night"]
             lodging = round(random.uniform(lo, hi) * nights, 2)
-            split = "payer_only" if region == "portugal" else "shared"
             if stop.arrival_date <= TODAY:
                 _add_mov(s, cats["Alojamiento"], cur, lodging,
                          stop.arrival_date - timedelta(days=30), stop.slug, stop.name,
-                         bruno, split, f"Alojamiento {stop.name}")
+                         bruno, "shared", f"Alojamiento {stop.name}")
             else:
                 _add_mov(s, cats["Alojamiento"], cur, lodging, TODAY, stop.slug, stop.name,
-                         bruno, split, f"Alojamiento {stop.name}",
+                         bruno, "shared", f"Alojamiento {stop.name}",
                          payment_date=stop.arrival_date, status="pending")
 
             # Gasto del día a día, solo hasta hoy.
@@ -218,6 +222,7 @@ async def _seed(engine, settings) -> None:
         # Validar antes de commitear: si algo no cierra, el rollback deja la
         # demo de ayer —que estaba bien— en vez de publicar una rota.
         await _report(s, cats, stops, first, last, days)
+        await _check_both_travelers(s, stops, bruno, katia)
         await s.commit()
 
 
@@ -357,6 +362,29 @@ async def _report(s, cats, stops, first, last, days) -> None:
             "en scripts/seed_stop_budgets.py (BANDA_POR_SLUG / BANDA_POR_PAIS)."
         )
     print(f"✓ presupuesto: {len(seeded)} paradas con banda (cobertura 100%)")
+
+
+# Lo mínimo que tiene que haber gastado uno respecto del otro en cada ciudad. Hay
+# gastos individuales, así que nunca da parejo; muy por debajo de esto, la ciudad
+# se sembró como si uno de los dos no hubiera viajado.
+_MIN_RATIO = Decimal("0.4")
+
+
+async def _check_both_travelers(s, stops, bruno, katia) -> None:
+    """Los dos hicieron el viaje entero: cada ciudad ya visitada tiene que verse
+    parecida entrando como Bruno o como Katia. Cae antes del commit."""
+    movs = (await s.execute(select(Movement).where(Movement.type == "expense"))).scalars().all()
+    lopsided = []
+    for stop in stops:
+        if stop.arrival_date > TODAY:
+            continue
+        here = [m for m in movs if m.stop_slug == stop.slug]
+        b, k = (sum((user_share(m, u.id) for m in here), Decimal("0")) for u in (bruno, katia))
+        if min(b, k) < max(b, k) * _MIN_RATIO or not max(b, k):
+            lopsided.append(f"{stop.slug} (bruno {b:.0f}, katia {k:.0f})")
+    if lopsided:
+        raise SystemExit(f"Ciudades con gasto de uno solo: {', '.join(lopsided)}.")
+    print("✓ las ciudades visitadas tienen gasto de los dos")
 
 
 if __name__ == "__main__":

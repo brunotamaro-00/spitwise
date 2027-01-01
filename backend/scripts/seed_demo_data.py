@@ -46,9 +46,9 @@ from demo_common import (  # noqa: F401
 
 TODAY = date.today()
 # HOY = día 40 (la llegada a la 1.ª parada es el día 1). Alineado a Andiamo
-# prod: 108 noches (5 ago → 21 nov) con Puglia 5n + Sicilia 8n. Pititas es
-# paralelo (no suma). Las candidatas de Andiamo (Bled/Bovec/Calabria/…) no
-# entran acá: el seed local solo necesita paradas con noches para el ledger.
+# prod: 108 noches (5 ago → 21 nov) con Puglia 5n + Sicilia 8n. Las candidatas
+# de Andiamo (Bled/Bovec/Calabria/…) no entran acá: el seed local solo necesita
+# paradas con noches para el ledger.
 START = TODAY - timedelta(days=39)
 # Día del viaje en el que cae HOY (1-indexed). Mantener mid-trip ~Alsacia.
 TODAY_TRIP_DAY = 40
@@ -58,41 +58,39 @@ TODAY_TRIP_DAY = 40
 ENGLAND = "🏴\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f"
 SCOTLAND = "🏴\U000e0067\U000e0062\U000e0073\U000e0063\U000e0074\U000e007f"
 
-# (slug, nombre, país, flag, moneda, noches)
-# lodging_usd = total hogar (shared) o personal si split != shared.
+# lodging_usd = total del hogar; se paga a medias.
 # Del PRESUPUESTO confirmado hasta Interlaken; post-Suiza = punto medio × 2 pp.
 ITINERARY = [
-    # slug, name, country, flag, cur, nights, lodging_usd, split
-    ("londres", "Londres", "Reino Unido", ENGLAND, "GBP", 8, 601.72, "shared"),
-    ("york", "York", "Reino Unido", ENGLAND, "GBP", 2, 238.00, "shared"),
-    ("edimburgo", "Edimburgo", "Reino Unido", SCOTLAND, "GBP", 3, 270.02, "shared"),
-    ("fort-william", "Fort William", "Reino Unido", SCOTLAND, "GBP", 2, 215.40, "shared"),
-    ("portree", "Portree", "Reino Unido", SCOTLAND, "GBP", 2, 188.06, "shared"),
-    ("inverness", "Inverness", "Reino Unido", SCOTLAND, "GBP", 2, 196.28, "shared"),
-    ("edimburgo-2", "Edimburgo (tránsito)", "Reino Unido", SCOTLAND, "GBP", 1, 122.00, "shared"),
-    ("amsterdam", "Ámsterdam", "Países Bajos", "🇳🇱", "EUR", 4, 460.83, "shared"),
-    ("paris", "París", "Francia", "🇫🇷", "EUR", 6, 532.68, "shared"),
-    # Portugal: solo Bruno (Katia en Pititas en paralelo).
-    ("lisboa", "Lisboa", "Portugal", "🇵🇹", "EUR", 5, 152.87, "payer_only"),
-    ("porto", "Porto", "Portugal", "🇵🇹", "EUR", 3, 111.60, "payer_only"),
-    ("estrasburgo", "Estrasburgo", "Francia", "🇫🇷", "EUR", 2, 237.00, "shared"),  # ← HOY
-    ("colmar", "Colmar", "Francia", "🇫🇷", "EUR", 2, 136.00, "shared"),
-    ("friburgo", "Friburgo", "Alemania", "🇩🇪", "EUR", 3, 252.69, "shared"),
-    ("interlaken", "Interlaken", "Suiza", "🇨🇭", "CHF", 4, 365.32, "shared"),
+    # slug, name, country, flag, cur, nights, lodging_usd
+    ("londres", "Londres", "Reino Unido", ENGLAND, "GBP", 8, 601.72),
+    ("york", "York", "Reino Unido", ENGLAND, "GBP", 2, 238.00),
+    ("edimburgo", "Edimburgo", "Reino Unido", SCOTLAND, "GBP", 3, 270.02),
+    ("fort-william", "Fort William", "Reino Unido", SCOTLAND, "GBP", 2, 215.40),
+    ("portree", "Portree", "Reino Unido", SCOTLAND, "GBP", 2, 188.06),
+    ("inverness", "Inverness", "Reino Unido", SCOTLAND, "GBP", 2, 196.28),
+    ("edimburgo-2", "Edimburgo (tránsito)", "Reino Unido", SCOTLAND, "GBP", 1, 122.00),
+    ("amsterdam", "Ámsterdam", "Países Bajos", "🇳🇱", "EUR", 4, 460.83),
+    ("paris", "París", "Francia", "🇫🇷", "EUR", 6, 532.68),
+    ("lisboa", "Lisboa", "Portugal", "🇵🇹", "EUR", 5, 305.74),
+    ("porto", "Porto", "Portugal", "🇵🇹", "EUR", 3, 223.20),
+    ("estrasburgo", "Estrasburgo", "Francia", "🇫🇷", "EUR", 2, 237.00),  # ← HOY
+    ("colmar", "Colmar", "Francia", "🇫🇷", "EUR", 2, 136.00),
+    ("friburgo", "Friburgo", "Alemania", "🇩🇪", "EUR", 3, 252.69),
+    ("interlaken", "Interlaken", "Suiza", "🇨🇭", "CHF", 4, 365.32),
     # Post-Suiza: midpoint del rango pp × 2 (hogar).
-    ("viena", "Viena", "Austria", "🇦🇹", "EUR", 5, 530.00, "shared"),
-    ("praga", "Praga", "Chequia", "🇨🇿", "CZK", 5, 300.00, "shared"),
-    ("cracovia", "Cracovia", "Polonia", "🇵🇱", "PLN", 4, 168.00, "shared"),
-    ("budapest", "Budapest", "Hungría", "🇭🇺", "HUF", 4, 188.00, "shared"),
-    ("liubliana", "Liubliana", "Eslovenia", "🇸🇮", "EUR", 4, 288.00, "shared"),
-    ("florencia", "Florencia", "Italia", "🇮🇹", "EUR", 5, 440.00, "shared"),
-    ("roma", "Roma", "Italia", "🇮🇹", "EUR", 7, 616.00, "shared"),
-    ("napoles", "Nápoles", "Italia", "🇮🇹", "EUR", 2, 176.00, "shared"),
+    ("viena", "Viena", "Austria", "🇦🇹", "EUR", 5, 530.00),
+    ("praga", "Praga", "Chequia", "🇨🇿", "CZK", 5, 300.00),
+    ("cracovia", "Cracovia", "Polonia", "🇵🇱", "PLN", 4, 168.00),
+    ("budapest", "Budapest", "Hungría", "🇭🇺", "HUF", 4, 188.00),
+    ("liubliana", "Liubliana", "Eslovenia", "🇸🇮", "EUR", 4, 288.00),
+    ("florencia", "Florencia", "Italia", "🇮🇹", "EUR", 5, 440.00),
+    ("roma", "Roma", "Italia", "🇮🇹", "EUR", 7, 616.00),
+    ("napoles", "Nápoles", "Italia", "🇮🇹", "EUR", 2, 176.00),
     # Sur (Andiamo prod): Puglia 5n + Sicilia 8n = 13n hasta Barcelona.
-    ("puglia", "Puglia", "Italia", "🇮🇹", "EUR", 5, 440.00, "shared"),
-    ("sicilia", "Sicilia", "Italia", "🇮🇹", "EUR", 8, 704.00, "shared"),
-    ("barcelona", "Barcelona", "España", "🇪🇸", "EUR", 5, 390.00, "shared"),
-    ("madrid", "Madrid", "España", "🇪🇸", "EUR", 5, 390.00, "shared"),
+    ("puglia", "Puglia", "Italia", "🇮🇹", "EUR", 5, 440.00),
+    ("sicilia", "Sicilia", "Italia", "🇮🇹", "EUR", 8, 704.00),
+    ("barcelona", "Barcelona", "España", "🇪🇸", "EUR", 5, 390.00),
+    ("madrid", "Madrid", "España", "🇪🇸", "EUR", 5, 390.00),
 ]
 
 TOTAL_NIGHTS = sum(row[5] for row in ITINERARY)
@@ -126,17 +124,15 @@ async def main() -> None:
         # --- Stops del itinerario + alojamiento ---
         cursor = START
         stop_dates: dict[str, tuple[date, date]] = {}
-        for order, (slug, name, country, flag, cur, nights, lodging, split) in enumerate(ITINERARY):
+        for order, (slug, name, country, flag, cur, nights, lodging) in enumerate(ITINERARY):
             arrival = cursor
             departure = cursor + timedelta(days=nights)
             cursor = departure
             stop_dates[slug] = (arrival, departure)
-            owner = "bruno" if slug in ("lisboa", "porto") else None
             stop = Stop(
                 slug=slug, order=order, name=name, country=country, country_flag=flag,
                 arrival_date=arrival, departure_date=departure, currency_code=cur,
                 timezone="Europe/London", is_transit=slug.endswith("-2"),
-                owner_username=owner,
             )
             s.add(stop)
             band = budget_band_for(stop)
@@ -151,38 +147,19 @@ async def main() -> None:
 
             past_or_current = arrival <= TODAY
             payer = bruno
-            # Portugal: solo Bruno. Resto shared. Futuro: reserva pending.
+            # Futuro: reserva pending.
             if past_or_current:
                 _add_mov(s, cats["Alojamiento"], cur, lodging,
-                         arrival - timedelta(days=30), slug, name, payer, split,
+                         arrival - timedelta(days=30), slug, name, payer, "shared",
                          f"Alojamiento {name}")
             else:
                 _add_mov(s, cats["Alojamiento"], cur, lodging,
-                         TODAY, slug, name, payer, split,
+                         TODAY, slug, name, payer, "shared",
                          f"Alojamiento {name}",
                          payment_date=arrival, status="pending")
 
-        # Pititas (local, solo Katia) — paralelo a Lisboa/Porto; no suma a 108.
-        lis_arr, _ = stop_dates["lisboa"]
-        _, por_dep = stop_dates["porto"]
-        pititas_order = next(i for i, row in enumerate(ITINERARY) if row[0] == "lisboa")
-        pititas = Stop(
-            slug="pititas", order=pititas_order, name="Pititas", country=None,
-            country_flag="👭", arrival_date=lis_arr, departure_date=por_dep,
-            currency_code="EUR", timezone="Europe/Paris", is_local=True,
-            owner_username="katia",
-        )
-        s.add(pititas)
-        pit_band = budget_band_for(pititas)
-        s.add(StopBudget(stop_slug="pititas",
-                         daily_min_usd=pit_band[0], daily_max_usd=pit_band[1]))
-        if lis_arr <= TODAY:
-            _add_mov(s, cats["Alojamiento"], "EUR", 611.00,
-                     lis_arr - timedelta(days=30), "pititas", "Pititas", katia,
-                     "payer_only", "Hospedaje Pititas")
-
         # --- Gastos diarios (solo hasta HOY) ---
-        for slug, name, _country, _flag, cur, nights, _lodging, _split in ITINERARY:
+        for slug, name, _country, _flag, cur, nights, _lodging in ITINERARY:
             arrival, _dep = stop_dates[slug]
             region = REGION_BY_SLUG[slug]
             for i in range(nights):
@@ -190,15 +167,6 @@ async def main() -> None:
                 if day > TODAY:
                     break
                 _seed_day(s, cats, cur, day, slug, name, bruno, katia, region)
-
-        # Pititas: días de Katia en paralelo (comida etc.).
-        if lis_arr <= TODAY:
-            for i in range((min(por_dep, TODAY + timedelta(days=1)) - lis_arr).days):
-                day = lis_arr + timedelta(days=i)
-                if day > TODAY:
-                    break
-                _seed_day(s, cats, "EUR", day, "pititas", "Pititas", bruno, katia,
-                          "portugal", force_payer=katia)
 
         # --- Prepago confirmado (PRESUPUESTO § Gastos Confirmados) ---
         pre = START - timedelta(days=45)
@@ -234,11 +202,11 @@ async def main() -> None:
                  "Vuelo EDI→AMS")
         _add_mov(s, cats["Transporte"], "USD", 342.00, stop_dates["fort-william"][0],
                  "fort-william", "Fort William", bruno, "shared", "Auto Highlands")
-        # Portugal (Bruno).
-        _add_mov(s, cats["Transporte"], "USD", 93.77, stop_dates["lisboa"][0] - timedelta(days=1),
-                 "lisboa", "Lisboa", bruno, "payer_only", "Vuelo París→Lisboa")
-        _add_mov(s, cats["Transporte"], "USD", 90.00, stop_dates["porto"][0] + timedelta(days=2),
-                 "porto", "Porto", bruno, "payer_only", "Vuelo Porto→Estrasburgo")
+        # Portugal (dos pasajes).
+        _add_mov(s, cats["Transporte"], "USD", 187.54, stop_dates["lisboa"][0] - timedelta(days=1),
+                 "lisboa", "Lisboa", bruno, "shared", "Vuelo París→Lisboa")
+        _add_mov(s, cats["Transporte"], "USD", 180.00, stop_dates["porto"][0] + timedelta(days=2),
+                 "porto", "Porto", bruno, "shared", "Vuelo Porto→Estrasburgo")
         # Sur → España (pending: se decide cerca de la fecha).
         _add_mov(s, cats["Transporte"], "EUR", 180.00, TODAY, "sicilia", "Sicilia", bruno,
                  "shared", "Vuelo Catania/Palermo → BCN",
@@ -288,8 +256,7 @@ async def main() -> None:
         current = next(
             (st for st in (await s.execute(select(Stop))).scalars().all()
              if st.arrival_date and st.departure_date
-             and st.arrival_date <= TODAY < st.departure_date
-             and not st.is_local),
+             and st.arrival_date <= TODAY < st.departure_date),
             None,
         )
         cur_slug = current.slug if current else None
@@ -324,11 +291,11 @@ async def main() -> None:
             cname = next((c.name for c in cats.values() if c.id == m.category_id), "Sin cat")
             by_cat[cname] = by_cat.get(cname, Decimal("0")) + Decimal(m.amount_usd)
         print(
-            f"seeded {len(ITINERARY)} stops (+pititas) · {TOTAL_NIGHTS} noches · "
+            f"seeded {len(ITINERARY)} stops · {TOTAL_NIGHTS} noches · "
             f"{len(movs)} movimientos\n"
             f"HOY={TODAY} · inicio={START} · fin={START + timedelta(days=TOTAL_NIGHTS)} "
             f"(día {TODAY_TRIP_DAY}/{TOTAL_NIGHTS})\n"
-            f"targets: {len(budgets)}/{len(ITINERARY) + 1} paradas "
+            f"targets: {len(budgets)}/{len(ITINERARY)} paradas "
             f"(cobertura completa desde PRESUPUESTO.md)\n"
             f"TOTAL USD {total.quantize(Decimal('0.1'))}"
         )

@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.analytics import itinerary_dates
 from app.api.auth import get_current_user
-from app.bot.active_stop import visible_stops
+from app.bot.active_stop import itinerary_stops
 from app.api.schemas import (
     CategorySpendOut,
     CitySummaryOut,
@@ -40,28 +40,20 @@ async def _expenses_for(
     return list((await session.execute(stmt)).scalars().all())
 
 
-async def _itinerary_days(
-    session: AsyncSession, slugs: list[str] | None, username: str | None = None
-) -> int:
+async def _itinerary_days(session: AsyncSession, slugs: list[str] | None) -> int:
     """Días de estadía según el itinerario de Andiamo. Es la base del promedio
     por día: refleja los días del viaje, no los días con gastos.
 
-    Cuenta días **distintos**, no la suma de duraciones: hay paradas que ocurren
-    a la vez (Katia en Pititas mientras Bruno está en Portugal) y sumarlas
-    contaría dos veces el mismo día del viaje.
-
-    Sin filtro de ciudades, el itinerario es el del usuario: a Katia no le suma
-    Portugal, porque en ese tramo ella está en Pititas.
+    Cuenta días **distintos**, no la suma de duraciones: si dos paradas se
+    solapan, sumarlas contaría dos veces el mismo día del viaje.
     """
     if slugs:
-        # Drill-down explícito: los días son los de las ciudades pedidas, aunque
-        # sean del otro (Bruno puede ver Pititas si pagó algo de ese tramo).
         stops = (
             await session.execute(select(Stop).where(Stop.slug.in_(slugs)))
         ).scalars().all()
     else:
         stops = [
-            s for s in await visible_stops(session, username)
+            s for s in await itinerary_stops(session)
             if not s.is_candidate and not s.is_archived
         ]
     return len(itinerary_dates(stops))
@@ -82,7 +74,7 @@ async def city_summary(
         total += share
         count += 1
     # Días del itinerario (Andiamo), no días con gastos cargados.
-    n_days = await _itinerary_days(session, slugs, user.username)
+    n_days = await _itinerary_days(session, slugs)
     avg = total / n_days if n_days else Decimal("0")
 
     arrival = departure = None

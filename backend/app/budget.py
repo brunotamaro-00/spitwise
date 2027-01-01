@@ -111,10 +111,9 @@ def _delta_pct(per_day: Decimal | None, target: Decimal | None) -> float | None:
 def _eligible(cities: list[dict]) -> list[dict]:
     """Paradas que cuentan para el presupuesto del viaje.
 
-    `in_itinerary` es la frontera: una parada del otro (Pititas) puede aparecer
-    como fila —el usuario gastó ahí— pero sus noches no son suyas, y sumarlas
-    le inventaría presupuesto de un tramo que no viaja. Las archivadas y las de
-    0 noches tampoco: su plata existe y se muestra, pero no tienen noches que
+    `in_itinerary` es la frontera: una candidata con gastos puede aparecer como
+    fila, pero todavía no es parte del viaje. Las archivadas y las de 0 noches
+    tampoco cuentan: su plata existe y se muestra, pero no tienen noches que
     presupuestar.
     """
     return [

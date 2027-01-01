@@ -334,8 +334,7 @@ async def edit_movement(session: AsyncSession, users: list[User], today: date,
             "ningún cambio válido; campos: amount, currency (ISO), date (YYYY-MM-DD), "
             "city, category, description, only_user ('shared' o un username), paid_by"
         )
-    diffs = await apply_changes(session, mv, changes, today,
-                                asker.username if asker else None)
+    diffs = await apply_changes(session, mv, changes, today)
     if ctx is not None and diffs:
         # Ya está commiteado: que el handler pueda confirmarlo aunque el modelo
         # no llegue a redactar la respuesta.

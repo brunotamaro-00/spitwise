@@ -142,7 +142,7 @@ _SYSTEM = (
     "mensaje NO carga un gasto nuevo (no trae un monto propio junto a algo "
     "comprado) y en cambio ajusta uno de sus campos —monto, moneda, ciudad, "
     "categoría, división o quién pagó—, es intent='edit' con ref_last=true y solo "
-    "los new_* que cambian. Ejemplos (Último gasto = 'tren · USD 39 · Pititas · "
+    "los new_* que cambian. Ejemplos (Último gasto = 'tren · USD 39 · Porto · "
     "pagó Katia · 50/50'): 'no, contalo solo para katia' → edit, "
     "new_only_user='katia'; 'ponelo solo de bruno' → edit, new_only_user='bruno'; "
     "'en realidad era compartido' → edit, new_only_user='shared'; "
@@ -274,7 +274,7 @@ def _render_categories(category_names: list[str], categories) -> str:
 
 def _render_cities(city_names) -> str:
     """Paradas del itinerario. Sin esto el LLM solo reconoce ciudades por cultura
-    general y se pierde las de nombre propio (Pititas, Highlands, Jungfrau…)."""
+    general y se pierde las de nombre propio (Highlands, Jungfrau…)."""
     if not city_names:
         return ""
     return f"Paradas del itinerario: {', '.join(city_names)}.\n"

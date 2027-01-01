@@ -180,7 +180,7 @@ async def _context_snapshot(session, users: list[User], today: date,
     names = {u.id: u.username for u in users}
 
     lines = ["Datos actuales (verificados contra la DB en este momento):"]
-    stop = await place_for_date(session, today, None)
+    stop = await place_for_date(session, today)
     if stop is not None:
         lines.append(f"- Parada activa hoy: {stop.name}")
 
@@ -317,7 +317,7 @@ async def handle_question(session, user: User, wa_id: str, text: str, today: dat
         chat_client = make_chat_llm()
 
     ctx = ActionContext()
-    tz_name = await resolve_trip_timezone(session, user.username)
+    tz_name = await resolve_trip_timezone(session)
     trace.set_fields(channel="qa")
     # Snapshot de la DB junto al mensaje: lo simple se contesta sin herramientas
     # (menos round-trips = menos latencia). El historial guarda el texto pelado.

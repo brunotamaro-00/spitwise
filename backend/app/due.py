@@ -98,7 +98,7 @@ async def ensure_due_settled(session: AsyncSession, today: date | None = None) -
             from app.bot.active_stop import resolve_trip_timezone
             from app.trip_time import today_in_tz
 
-            today = today_in_tz(await resolve_trip_timezone(session, None))
+            today = today_in_tz(await resolve_trip_timezone(session))
         n = await settle_due_movements(session, today)
         if n:
             logger.info("due_settled count=%d", n)

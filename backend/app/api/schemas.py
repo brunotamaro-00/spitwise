@@ -266,8 +266,8 @@ class CityBudgetOut(BaseModel):
     order: int
     status: StopPaceStatus
     is_archived: bool
-    # False = parada del otro (Pititas): la fila existe porque el usuario gastó
-    # ahí, pero sus noches no cuentan en el presupuesto del viaje.
+    # False = candidata o archivada: la fila existe porque hay gasto ahí, pero
+    # sus noches no cuentan en el presupuesto del viaje.
     in_itinerary: bool
     nights: int
     elapsed_nights: int

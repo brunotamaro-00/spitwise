@@ -46,15 +46,14 @@ REGION_DAILY = {
         "compras_chance": 0.10,
         "lodging_night": (75, 115),
     },
-    "portugal": {  # Bruno solo → no ×2
+    "portugal": {
         "food_pp": (25, 38),
         "cafe_pp": (4, 8),
         "local_transport": (3, 10),
         "activity": (12, 35),
         "salida": (10, 28),
         "compras_chance": 0.06,
-        "solo": True,
-        "lodging_night": (28, 40),
+        "lodging_night": (56, 80),
     },
     "ch": {
         "food_pp": (42, 60),
@@ -91,7 +90,7 @@ REGION_BY_SLUG = {
     "londres": "uk", "york": "uk", "edimburgo": "uk", "fort-william": "uk",
     "portree": "uk", "inverness": "uk", "edimburgo-2": "uk",
     "amsterdam": "west", "paris": "west",
-    "lisboa": "portugal", "porto": "portugal", "pititas": "portugal",
+    "lisboa": "portugal", "porto": "portugal",
     "estrasburgo": "west", "colmar": "west", "friburgo": "west",
     "interlaken": "ch", "grindelwald": "ch", "lauterbrunnen": "ch",
     "innsbruck": "east", "viena": "east", "praga": "east", "cracovia": "east",
@@ -228,12 +227,6 @@ async def ensure_cities_in_plan(s, *, today: date, bruno, cats: dict) -> list[st
         slug = stop.slug
         if slug in skip:
             continue
-        # Paradas con dueño (Pititas): son de UNA sola persona, así que el gasto
-        # de Bruno ahí es cero por diseño y el "gap" contra la banda sale siendo
-        # la banda entera. En la demo eso se veía como un almuerzo de USD 558 en
-        # una ciudad donde Bruno ni estuvo. No se calibran con el share del otro.
-        if stop.owner_username:
-            continue
         if stop.arrival_date is None or stop.departure_date is None:
             continue
         if stop.arrival_date > today:
@@ -315,25 +308,15 @@ def rate_for(currency: str | None) -> tuple[str, Decimal]:
     return code, FX[code]
 
 
-def _seed_day(s, cats, cur, day, slug, name, bruno, katia, region_key,
-              *, force_payer=None) -> None:
+def _seed_day(s, cats, cur, day, slug, name, bruno, katia, region_key) -> None:
     """Un día de viaje: alimentación ~presupuesto + transporte local ocasional
-    + actividad/salida con menor frecuencia. Montos en USD del hogar (o 1p si solo)."""
+    + actividad/salida con menor frecuencia. Montos en USD del hogar."""
     cfg = REGION_DAILY[region_key]
     pace = pace_for(slug)
-    solo = cfg.get("solo", False) or force_payer is not None
-    payer = force_payer or random.choice([bruno, katia])
-    # En Portugal del itinerario, Bruno paga y es payer_only.
-    if region_key == "portugal" and force_payer is None:
-        payer = bruno
-        split = "payer_only"
-        mult = 1
-    elif force_payer is not None:
-        split = "payer_only"
-        mult = 1
-    else:
-        split = random.choices(["shared", "payer_only", "other_only"], weights=[9, 1, 0])[0]
-        mult = 1 if split != "shared" else 2
+    payer = random.choice([bruno, katia])
+    # Casi todo es compartido; cada tanto hay un gasto individual del que paga.
+    split = random.choices(["shared", "payer_only"], weights=[9, 1])[0]
+    mult = 2 if split == "shared" else 1
 
     def _usd(amount: float) -> float:
         return round(amount * pace, 2)

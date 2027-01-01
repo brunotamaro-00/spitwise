@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.andiamo import ensure_stops_fresh
 from app.bot import copy
 from app.bot.active_stop import resolve_trip_timezone
-from app.users import username_for_wa_id
 from app.bot.dispatcher import dispatch
 from app.config import get_settings
 from app.db.engine import get_session, get_sessionmaker
@@ -75,11 +74,7 @@ async def process_message(m: IncomingMessage) -> None:
         async with _lock(m.wa_id):
             async with maker() as session:
                 await ensure_stops_fresh(session)  # lazy TTL, no bloquea
-                # La tz sale de la parada del remitente: durante Pititas, Katia
-                # y Bruno están en husos distintos.
-                tz = await resolve_trip_timezone(
-                    session, await username_for_wa_id(session, m.wa_id)
-                )
+                tz = await resolve_trip_timezone(session)
                 today = today_in_tz(tz)
                 # Liquidar pendings vencidos antes de responder: "saldo" ya
                 # ve los ajustes de TC del día.

@@ -3,6 +3,7 @@
 > **Auto-generado** por `scripts/bot_scenario_runner.py`.
 > Cada corrida **borra y reemplaza** este archivo (no acumula historial).
 > Catálogo: `SUITE_CRITICAL` (1–10) + `CONVERSATIONS_EXTRA` (11–27) en el script.
+> Faltan los escenarios 5, 9 y 21: cambiaron después de esta corrida y aparecen en la próxima.
 > Los **checks** son deterministas (DB / intent / tools): si fallan, el runner sale con exit 1. El texto se evalúa a ojo.
 
 - Corrida: `2026-08-01T23:32:56-03:00`
@@ -370,77 +371,6 @@ Todavía no: la entrada al Louvre está *pendiente* y no entra al saldo confirma
 
 ---
 
-## 5 · Corrección corta post-carga ✅
-
-**Id:** `correccion-corta` — reproducir con `--only correccion-corta`
-
-**Meta:** last_expense → edit por mensaje sin monto propio.
-
-**Checks deterministas: ✅ pasan**
-
-**Mirar (qué corregir si falla):**
-- Turno 1: city=Pititas; owner default puede ya ser Solo Katia — anotar estado real en DB
-- Turno 2: intent=edit (ref_last), NO expense nuevo; un solo movement_id. Si ya era payer_only, 'Nada que cambiar' es OK; si era shared → payer_only
-- No debe aparecer un 2.º tren
-
-**Dónde tocar:** `llm/client.py (regla Último gasto) · bot/editor.py · stops_local / capture.owner_split`
-
-**Katia:** tren 39 usd en pititas _carga_
-
-**Latencia:** dispatch 3.9s · stops 0.0s · due 0.0s · **total 3.9s** (sin Meta send)
-
-**Traza:** intent=expense · tools=-
-
-**Bot:**
-
-```
-✅ *Gasto guardado*
-
-🚆 Transporte — Tren
-💰 USD 39,0
-📍 Pititas
-👤 Pagó Katia · Solo Katia
-(movement_id=5)
-```
-
-<details><summary>DB (últimos)</summary>
-
-```
-#1 expense 200.00 EUR usd=220.00 desc='Hotel Paris' city=Paris split=shared paid_by=katia cat=Alojamiento pay=2026-08-10 status=confirmed batch=None
-#2 expense 60.00 EUR usd=66.00 desc='Cena Lisboa' city=Lisboa split=shared paid_by=bruno cat=Comida pay=2026-08-19 status=confirmed batch=None
-#3 expense 80.00 EUR usd=88.00 desc='Cena Paris' city=Paris split=shared paid_by=bruno cat=Comida pay=2026-08-08 status=confirmed batch=None
-#4 expense 50.00 EUR usd=55.00 desc='Pasta Roma' city=Roma split=shared paid_by=katia cat=Comida pay=2026-08-03 status=confirmed batch=None
-#5 expense 39.00 USD usd=39.00 desc='Tren' city=Pititas split=payer_only paid_by=katia cat=Transporte pay=None status=confirmed batch=None
-```
-
-</details>
-
-**Katia:** no, contalo solo para katia _edit split corto_
-
-**Latencia:** dispatch 4.1s · stops 0.0s · due 0.0s · **total 4.1s** (sin Meta send)
-
-**Traza:** intent=edit · tools=-
-
-**Bot:**
-
-```
-Nada que cambiar: ya estaba así. 👌
-```
-
-<details><summary>DB (últimos)</summary>
-
-```
-#1 expense 200.00 EUR usd=220.00 desc='Hotel Paris' city=Paris split=shared paid_by=katia cat=Alojamiento pay=2026-08-10 status=confirmed batch=None
-#2 expense 60.00 EUR usd=66.00 desc='Cena Lisboa' city=Lisboa split=shared paid_by=bruno cat=Comida pay=2026-08-19 status=confirmed batch=None
-#3 expense 80.00 EUR usd=88.00 desc='Cena Paris' city=Paris split=shared paid_by=bruno cat=Comida pay=2026-08-08 status=confirmed batch=None
-#4 expense 50.00 EUR usd=55.00 desc='Pasta Roma' city=Roma split=shared paid_by=katia cat=Comida pay=2026-08-03 status=confirmed batch=None
-#5 expense 39.00 USD usd=39.00 desc='Tren' city=Pititas split=payer_only paid_by=katia cat=Transporte pay=None status=confirmed batch=None
-```
-
-</details>
-
----
-
 ## 6 · Delete por texto + confirmación ✅
 
 **Id:** `delete-por-texto` — reproducir con `--only delete-por-texto`
@@ -716,80 +646,6 @@ Agua · EUR 2,0 · 02/08 · Paris · Pagó Bruno
 #2 expense 60.00 EUR usd=66.00 desc='Cena Lisboa' city=Lisboa split=shared paid_by=bruno cat=Comida pay=2026-08-19 status=confirmed batch=None
 #3 expense 80.00 EUR usd=88.00 desc='Cena Paris' city=Paris split=shared paid_by=bruno cat=Comida pay=2026-08-08 status=confirmed batch=None
 #4 expense 50.00 EUR usd=55.00 desc='Pasta Roma' city=Roma split=shared paid_by=katia cat=Comida pay=2026-08-03 status=confirmed batch=None
-```
-
-</details>
-
----
-
-## 9 · Stop local / owner split (Pititas) ✅
-
-**Id:** `pititas-owner` — reproducir con `--only pititas-owner`
-
-**Meta:** Default split por owner_username; después forzar shared.
-
-**Checks deterministas: ✅ pasan**
-
-**Mirar (qué corregir si falla):**
-- Turno 1: city=Pititas; Bruno puede cargar ahí; split default Solo Katia (owner). Relativo a paid_by=bruno → other_only en DB / label Solo Katia
-- Turno 2: edit → shared; un solo movimiento
-
-**Dónde tocar:** `bot/capture.py (owner_split) · stops_local.py · bot/editor.py`
-
-**Bruno:** super 22 eur en pititas _owner default_
-
-**Latencia:** dispatch 3.9s · stops 0.0s · due 0.0s · **total 3.9s** (sin Meta send)
-
-**Traza:** intent=expense · tools=-
-
-**Bot:**
-
-```
-✅ *Gasto guardado*
-
-🛒 Supermercado — Super
-💰 EUR 22,0 → USD 24,2
-📍 Pititas
-👤 Pagó Bruno · Solo Katia
-📅 Pagado el 20/08
-⚖️ *Katia* le debe *USD 24,2* por esto
-(movement_id=5)
-```
-
-<details><summary>DB (últimos)</summary>
-
-```
-#1 expense 200.00 EUR usd=220.00 desc='Hotel Paris' city=Paris split=shared paid_by=katia cat=Alojamiento pay=2026-08-10 status=confirmed batch=None
-#2 expense 60.00 EUR usd=66.00 desc='Cena Lisboa' city=Lisboa split=shared paid_by=bruno cat=Comida pay=2026-08-19 status=confirmed batch=None
-#3 expense 80.00 EUR usd=88.00 desc='Cena Paris' city=Paris split=shared paid_by=bruno cat=Comida pay=2026-08-08 status=confirmed batch=None
-#4 expense 50.00 EUR usd=55.00 desc='Pasta Roma' city=Roma split=shared paid_by=katia cat=Comida pay=2026-08-03 status=confirmed batch=None
-#5 expense 22.00 EUR usd=24.20 desc='Super' city=Pititas split=other_only paid_by=bruno cat=Supermercado pay=2026-08-20 status=confirmed batch=None
-```
-
-</details>
-
-**Bruno:** en realidad era compartido _edit → shared_
-
-**Latencia:** dispatch 3.9s · stops 0.0s · due 0.0s · **total 3.9s** (sin Meta send)
-
-**Traza:** intent=edit · tools=-
-
-**Bot:**
-
-```
-✏️ *Editado* · _Super_
-
-÷: Solo Katia → *÷ 50/50*
-```
-
-<details><summary>DB (últimos)</summary>
-
-```
-#1 expense 200.00 EUR usd=220.00 desc='Hotel Paris' city=Paris split=shared paid_by=katia cat=Alojamiento pay=2026-08-10 status=confirmed batch=None
-#2 expense 60.00 EUR usd=66.00 desc='Cena Lisboa' city=Lisboa split=shared paid_by=bruno cat=Comida pay=2026-08-19 status=confirmed batch=None
-#3 expense 80.00 EUR usd=88.00 desc='Cena Paris' city=Paris split=shared paid_by=bruno cat=Comida pay=2026-08-08 status=confirmed batch=None
-#4 expense 50.00 EUR usd=55.00 desc='Pasta Roma' city=Roma split=shared paid_by=katia cat=Comida pay=2026-08-03 status=confirmed batch=None
-#5 expense 22.00 EUR usd=24.20 desc='Super' city=Pititas split=shared paid_by=bruno cat=Supermercado pay=2026-08-20 status=confirmed batch=None
 ```
 
 </details>
@@ -1591,80 +1447,6 @@ Vos pusiste de bolsillo *USD 154,0* 💸 ( *USD 66,0* en Lisboa + *USD 88,0* en 
 
 ---
 
-## 21 · Mover un gasto a Pititas (owner split) ✅
-
-**Id:** `ciudad-a-pititas` — reproducir con `--only ciudad-a-pititas`
-
-**Meta:** Edición de ciudad hacia una parada con dueño: mismo default que al cargar.
-
-**Checks deterministas: ✅ pasan**
-
-**Mirar (qué corregir si falla):**
-- Turno 2: city → Pititas Y el reparto pasa a Solo Katia (dueña), como si hubiera nacido ahí. FAIL: queda 50/50 y el balance miente
-- Si el mensaje hubiera pedido un reparto explícito, ese manda
-
-**Dónde tocar:** `bot/editor.py (apply_changes + owner_split) · bot/capture.py (owner_split)`
-
-**Bruno:** farmacia 15 eur _carga en Lisboa, shared_
-
-**Latencia:** dispatch 4.7s · stops 0.0s · due 0.0s · **total 4.7s** (sin Meta send)
-
-**Traza:** intent=expense · tools=-
-
-**Bot:**
-
-```
-✅ *Gasto guardado*
-
-💊 Salud — Farmacia
-💰 EUR 15,0 → USD 16,5
-📍 Lisboa
-👤 Pagó Bruno · ÷ 50/50
-⚖️ *Katia* le debe *USD 8,3* por esto
-(movement_id=5)
-```
-
-<details><summary>DB (últimos)</summary>
-
-```
-#1 expense 200.00 EUR usd=220.00 desc='Hotel Paris' city=Paris split=shared paid_by=katia cat=Alojamiento pay=2026-08-10 status=confirmed batch=None
-#2 expense 60.00 EUR usd=66.00 desc='Cena Lisboa' city=Lisboa split=shared paid_by=bruno cat=Comida pay=2026-08-19 status=confirmed batch=None
-#3 expense 80.00 EUR usd=88.00 desc='Cena Paris' city=Paris split=shared paid_by=bruno cat=Comida pay=2026-08-08 status=confirmed batch=None
-#4 expense 50.00 EUR usd=55.00 desc='Pasta Roma' city=Roma split=shared paid_by=katia cat=Comida pay=2026-08-03 status=confirmed batch=None
-#5 expense 15.00 EUR usd=16.50 desc='Farmacia' city=Lisboa split=shared paid_by=bruno cat=Salud pay=None status=confirmed batch=None
-```
-
-</details>
-
-**Bruno:** en realidad fue en pititas _edit ciudad_
-
-**Latencia:** dispatch 4.7s · stops 0.0s · due 0.0s · **total 4.7s** (sin Meta send)
-
-**Traza:** intent=edit · tools=-
-
-**Bot:**
-
-```
-✏️ *Editado* · _Farmacia_
-
-📍: Lisboa → *Pititas*
-÷: ÷ 50/50 → *Solo Katia*
-```
-
-<details><summary>DB (últimos)</summary>
-
-```
-#1 expense 200.00 EUR usd=220.00 desc='Hotel Paris' city=Paris split=shared paid_by=katia cat=Alojamiento pay=2026-08-10 status=confirmed batch=None
-#2 expense 60.00 EUR usd=66.00 desc='Cena Lisboa' city=Lisboa split=shared paid_by=bruno cat=Comida pay=2026-08-19 status=confirmed batch=None
-#3 expense 80.00 EUR usd=88.00 desc='Cena Paris' city=Paris split=shared paid_by=bruno cat=Comida pay=2026-08-08 status=confirmed batch=None
-#4 expense 50.00 EUR usd=55.00 desc='Pasta Roma' city=Roma split=shared paid_by=katia cat=Comida pay=2026-08-03 status=confirmed batch=None
-#5 expense 15.00 EUR usd=16.50 desc='Farmacia' city=Pititas split=other_only paid_by=bruno cat=Salud pay=None status=confirmed batch=None
-```
-
-</details>
-
----
-
 ## 22 · Settlement corregido ✅
 
 **Id:** `settlement-corregido` — reproducir con `--only settlement-corregido`
@@ -2053,8 +1835,6 @@ No tengo el presupuesto acá en el bot; miralo en la app (no tengo link a mano).
 | 8 · Batch + borrar (fast path) + confirmar los N | 1 | bruno | batch 3 | 8.4 | 0.0 | 0.0 | 8.4 |
 | 8 · Batch + borrar (fast path) + confirmar los N | 2 | bruno | fast path | 0.0 | 0.0 | 0.0 | 0.0 |
 | 8 · Batch + borrar (fast path) + confirmar los N | 3 | bruno | confirmar batch | 0.0 | 0.0 | 0.0 | 0.0 |
-| 9 · Stop local / owner split (Pititas) | 1 | bruno | owner default | 3.9 | 0.0 | 0.0 | 3.9 |
-| 9 · Stop local / owner split (Pititas) | 2 | bruno | edit → shared | 3.9 | 0.0 | 0.0 | 3.9 |
 | 10 · Moneda explícita ≠ moneda ciudad + edit | 1 | bruno | USD explícito | 4.0 | 0.0 | 0.0 | 4.0 |
 | 10 · Moneda explícita ≠ moneda ciudad + edit | 2 | bruno | edit currency | 3.8 | 0.0 | 0.0 | 3.8 |
 | 11 · Categoría ambigua + cat_pick | 1 | bruno | categoría ambigua | 4.4 | 0.0 | 0.0 | 4.4 |
@@ -2077,8 +1857,6 @@ No tengo el presupuesto acá en el bot; miralo en la app (no tengo link a mano).
 | 19 · Dos remitentes intercalados | 2 | bruno | carga Bruno | 4.7 | 0.0 | 0.0 | 4.7 |
 | 19 · Dos remitentes intercalados | 3 | bruno | corrección de Bruno | 4.7 | 0.0 | 0.0 | 4.7 |
 | 20 · Cuotas que no cierran | 1 | bruno | etapas sin montos ni fechas | 5.5 | 0.0 | 0.0 | 5.5 |
-| 21 · Mover un gasto a Pititas (owner split) | 1 | bruno | carga en Lisboa, shared | 4.7 | 0.0 | 0.0 | 4.7 |
-| 21 · Mover un gasto a Pititas (owner split) | 2 | bruno | edit ciudad | 4.7 | 0.0 | 0.0 | 4.7 |
 | 22 · Settlement corregido | 1 | bruno | settlement | 4.5 | 0.0 | 0.0 | 4.5 |
 | 22 · Settlement corregido | 2 | bruno | corrección del pago | 4.3 | 0.0 | 0.0 | 4.3 |
 | 23 · Cuándo llegamos (calendario) | 1 | katia | itinerario | 7.0 | 0.0 | 0.0 | 7.0 |
@@ -2102,7 +1880,7 @@ Promedio dispatch **6.9s** · promedio total **6.9s** · más lento: bruno «com
 cd backend
 .venv/bin/python scripts/bot_scenario_runner.py          # suite crítica (10)
 .venv/bin/python scripts/bot_scenario_runner.py --all    # 17 (10+7)
-.venv/bin/python scripts/bot_scenario_runner.py --only cuotas-total,pititas-owner
+.venv/bin/python scripts/bot_scenario_runner.py --only cuotas-total,split-a-compartido
 .venv/bin/python scripts/bot_scenario_runner.py --provider anthropic
 ```
 

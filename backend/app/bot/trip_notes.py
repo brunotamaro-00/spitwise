@@ -35,9 +35,7 @@ async def handle_note_capture(session: AsyncSession, user: User, parsed, today) 
     # Misma resolución de parada que un gasto (invariante 5): ciudad explícita →
     # esa parada; sin ciudad → la de hoy; fuera de rango → General (slug None).
     from app.bot.capture import resolve_place
-    stop_slug, _city_name, _currency = await resolve_place(
-        session, today, parsed.city, user.username
-    )
+    stop_slug, _city_name, _currency = await resolve_place(session, today, parsed.city)
 
     title = (parsed.note_title or "").strip() or None
     payload = {"title": title, "body": body, "stop_slug": stop_slug}

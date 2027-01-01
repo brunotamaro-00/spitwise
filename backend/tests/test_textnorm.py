@@ -9,7 +9,7 @@ from app.bot.capture import handle_capture
 from app.db.models import Movement, Stop, User
 from app.textnorm import normalize_description
 
-NOUNS = ["Interlaken", "York", "San Sebastián", "Pititas"]
+NOUNS = ["Interlaken", "York", "San Sebastián", "Highlands"]
 
 
 def test_first_letter_capitalized():

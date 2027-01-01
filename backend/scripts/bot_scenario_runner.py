@@ -24,7 +24,7 @@ Uso (desde backend/):
 
     # Subconjunto del catálogo unificado (por índice o por id estable)
     .venv/bin/python scripts/bot_scenario_runner.py --only 1,4,6
-    .venv/bin/python scripts/bot_scenario_runner.py --only cuotas-total,pititas-owner
+    .venv/bin/python scripts/bot_scenario_runner.py --only cuotas-total,split-a-compartido
     .venv/bin/python scripts/bot_scenario_runner.py --from 11 --to 14
 
     # Proveedor: por default el de .env (LLM_PROVIDER); forzable
@@ -274,13 +274,12 @@ async def _chk_batch_borrar(ctx: CheckCtx) -> list[str]:
     return e
 
 
-async def _chk_pititas_owner(ctx: CheckCtx) -> list[str]:
+async def _chk_split_a_compartido(ctx: CheckCtx) -> list[str]:
     e = Errors()
     movs = await load_movements(ctx.session)
     supers = by_desc(movs, "super")
     if not e.want(len(supers) == 1, f"esperaba 1 super, hay {len(supers)}"):
         return e
-    e.want(supers[0].stop_slug == "pititas", "el gasto va a la parada Pititas")
     e.want(supers[0].split == "shared", f"tras 'era compartido' debe ser shared, es {supers[0].split}")
     return e
 
@@ -430,17 +429,15 @@ async def _chk_cuotas_invalidas(ctx: CheckCtx) -> list[str]:
     return e
 
 
-async def _chk_ciudad_a_pititas(ctx: CheckCtx) -> list[str]:
-    """Mover un gasto compartido a una parada con dueño lo hace de esa persona,
-    igual que si hubiera nacido ahí (paridad captura/edición)."""
+async def _chk_ciudad_corregida(ctx: CheckCtx) -> list[str]:
+    """Corregir la ciudad mueve el gasto y no toca el reparto."""
     e = Errors()
     movs = await load_movements(ctx.session)
     farmacia = one_by_desc(movs, "farmacia")
     if not e.want(farmacia is not None, "no encontré la farmacia"):
         return e
-    e.want(farmacia.stop_slug == "pititas", f"quedó en {farmacia.stop_slug}, no en Pititas")
-    e.want(farmacia.split != "shared",
-           "Pititas tiene dueña: el gasto no puede quedar 50/50 sin que lo pidan")
+    e.want(farmacia.stop_slug == "paris", f"quedó en {farmacia.stop_slug}, no en París")
+    e.want(farmacia.split == "shared", f"cambiar la ciudad no cambia el split ({farmacia.split})")
     return e
 
 
@@ -607,15 +604,15 @@ SUITE_CRITICAL: list[Conversation] = [
         check=_chk_correccion_corta,
         goal="last_expense → edit por mensaje sin monto propio.",
         turns=[
-            Turn(KATIA_WA, "tren 39 usd en pititas", note="carga"),
+            Turn(KATIA_WA, "tren 39 usd en paris", note="carga"),
             Turn(KATIA_WA, "no, contalo solo para katia", note="edit split corto"),
         ],
         expect_hints=[
-            "Turno 1: city=Pititas; owner default puede ya ser Solo Katia — anotar estado real en DB",
-            "Turno 2: intent=edit (ref_last), NO expense nuevo; un solo movement_id. Si ya era payer_only, 'Nada que cambiar' es OK; si era shared → payer_only",
+            "Turno 1: city=Paris; split=shared",
+            "Turno 2: intent=edit (ref_last), NO expense nuevo; un solo movement_id. split → payer_only",
             "No debe aparecer un 2.º tren",
         ],
-        fix_in="llm/client.py (regla Último gasto) · bot/editor.py · stops_local / capture.owner_split",
+        fix_in="llm/client.py (regla Último gasto) · bot/editor.py",
     ),
     Conversation(
         name="Delete por texto + confirmación",
@@ -670,19 +667,19 @@ SUITE_CRITICAL: list[Conversation] = [
         fix_in="bot/dispatcher.py (_handle_delete_command) · bot/interactive.py",
     ),
     Conversation(
-        name="Stop local / owner split (Pititas)",
-        id="pititas-owner",
-        check=_chk_pititas_owner,
-        goal="Default split por owner_username; después forzar shared.",
+        name="Gasto individual → compartido",
+        id="split-a-compartido",
+        check=_chk_split_a_compartido,
+        goal="Split individual explícito al cargar; después forzar shared.",
         turns=[
-            Turn(BRUNO_WA, "super 22 eur en pititas", note="owner default"),
+            Turn(BRUNO_WA, "super 22 eur, solo de katia", note="split individual"),
             Turn(BRUNO_WA, "en realidad era compartido", note="edit → shared"),
         ],
         expect_hints=[
-            "Turno 1: city=Pititas; Bruno puede cargar ahí; split default Solo Katia (owner). Relativo a paid_by=bruno → other_only en DB / label Solo Katia",
+            "Turno 1: paga Bruno y es de Katia → other_only en DB / label Solo Katia",
             "Turno 2: edit → shared; un solo movimiento",
         ],
-        fix_in="bot/capture.py (owner_split) · stops_local.py · bot/editor.py",
+        fix_in="llm/client.py (split explícito) · bot/editor.py (only_user=shared)",
     ),
     Conversation(
         name="Moneda explícita ≠ moneda ciudad + edit",
@@ -883,20 +880,18 @@ CONVERSATIONS_EXTRA += [
         fix_in="bot/capture.py (expand_installments + INSTALLMENTS_UNCLEAR) · llm/client.py",
     ),
     Conversation(
-        name="Mover un gasto a Pititas (owner split)",
-        id="ciudad-a-pititas",
-        check=_chk_ciudad_a_pititas,
-        goal="Edición de ciudad hacia una parada con dueño: mismo default que al cargar.",
+        name="Corregir la ciudad de un gasto",
+        id="ciudad-corregida",
+        check=_chk_ciudad_corregida,
+        goal="Edición de ciudad sobre el último gasto, sin tocar el reparto.",
         turns=[
             Turn(BRUNO_WA, "farmacia 15 eur", note="carga en Lisboa, shared"),
-            Turn(BRUNO_WA, "en realidad fue en pititas", note="edit ciudad"),
+            Turn(BRUNO_WA, "en realidad fue en paris", note="edit ciudad"),
         ],
         expect_hints=[
-            "Turno 2: city → Pititas Y el reparto pasa a Solo Katia (dueña), como si "
-            "hubiera nacido ahí. FAIL: queda 50/50 y el balance miente",
-            "Si el mensaje hubiera pedido un reparto explícito, ese manda",
+            "Turno 2: city → Paris; sigue 50/50; un solo movimiento",
         ],
-        fix_in="bot/editor.py (apply_changes + owner_split) · bot/capture.py (owner_split)",
+        fix_in="bot/editor.py (apply_changes) · llm/client.py (new_city)",
     ),
     Conversation(
         name="Settlement corregido",
@@ -1027,12 +1022,9 @@ async def seed(session: AsyncSession) -> None:
              departure_date=date(2026, 8, 22), currency_code="EUR", timezone="Europe/Lisbon"),
         Stop(slug="interlaken", order=4, name="Interlaken", arrival_date=date(2026, 9, 1),
              departure_date=date(2026, 9, 6), currency_code="CHF", timezone="Europe/Zurich"),
-        Stop(slug="pititas", order=5, name="Pititas", arrival_date=date(2026, 9, 4),
-             departure_date=date(2026, 9, 12), currency_code="EUR", timezone="Europe/Paris",
-             is_local=True, owner_username="katia", country_flag="👭"),
-        Stop(slug="fort-william", order=6, name="Fort William", arrival_date=date(2026, 9, 12),
+        Stop(slug="fort-william", order=5, name="Fort William", arrival_date=date(2026, 9, 12),
              departure_date=date(2026, 9, 15), currency_code="GBP", timezone="Europe/London"),
-        Stop(slug="portree", order=7, name="Portree", arrival_date=date(2026, 9, 15),
+        Stop(slug="portree", order=6, name="Portree", arrival_date=date(2026, 9, 15),
              departure_date=date(2026, 9, 18), currency_code="GBP", timezone="Europe/London"),
     ])
 
@@ -1386,7 +1378,7 @@ def render_md(
     lines.append("cd backend")
     lines.append(".venv/bin/python scripts/bot_scenario_runner.py          # suite crítica (10)")
     lines.append(".venv/bin/python scripts/bot_scenario_runner.py --all    # 17 (10+7)")
-    lines.append(".venv/bin/python scripts/bot_scenario_runner.py --only cuotas-total,pititas-owner")
+    lines.append(".venv/bin/python scripts/bot_scenario_runner.py --only cuotas-total,split-a-compartido")
     lines.append(".venv/bin/python scripts/bot_scenario_runner.py --provider anthropic")
     lines.append("```")
     lines.append("")
@@ -1411,7 +1403,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--to", dest="to_n", type=int, default=None,
                    help="último escenario (1-based, inclusive)")
     p.add_argument("--only", type=str, default=None,
-                   help="lista de índices o ids estables, ej. 1,4,6 o cuotas-total,pititas-owner")
+                   help="lista de índices o ids estables, ej. 1,4,6 o cuotas-total,split-a-compartido")
     p.add_argument("--provider", type=str, default=None,
                    choices=["openai", "anthropic"],
                    help="proveedor del LLM (default: LLM_PROVIDER del .env)")
