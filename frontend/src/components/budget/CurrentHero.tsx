@@ -1,12 +1,21 @@
+import type { ReactNode } from "react";
+
 import BandBadge from "@/components/BandBadge";
 import Flag from "@/components/Flag";
 import AnimatedUsd from "@/components/ui/AnimatedUsd";
 import Hero from "@/components/ui/Hero";
+import { t } from "@/i18n";
+import { cityLabel } from "@/i18n/data";
 import { stayEnvelope, stayProgress } from "@/lib/budget";
 import { formatUsd, parseMoney } from "@/lib/format";
 import type { CurrentCityBudget } from "@/types";
 
 import StayEnvelopeBar from "./StayEnvelopeBar";
+
+/** Dato resaltado adentro de una frase del hero. */
+function Strong({ children }: { children: ReactNode }) {
+  return <span className="whitespace-nowrap font-tabular font-semibold text-white">{children}</span>;
+}
 
 /** Bloque focal con la ciudad en curso: **el pote de la parada**.
  *
@@ -28,13 +37,14 @@ import StayEnvelopeBar from "./StayEnvelopeBar";
  *  disponible más abajo, por ciudad. */
 export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
   const stay = stayEnvelope(c);
+  const city = cityLabel(c.city_name);
 
   return (
     <Hero
       eyebrow={
         <>
           {c.country_flag && <Flag flag={c.country_flag} className="text-sm leading-none" />}
-          {c.city_name}, {stayProgress(c.lived_nights, c.total_nights)}
+          {city}, {stayProgress(c.lived_nights, c.total_nights)}
         </>
       }
     >
@@ -44,7 +54,7 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
             <AnimatedUsd value={c.living_usd} />
           </p>
           <p className="mt-3 text-sm text-white/85">
-            Sin plan para esta parada. Cargalo abajo y vas a ver si alcanza.
+            {t.budget.noTarget}
           </p>
         </>
       ) : (
@@ -53,41 +63,18 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
             <AnimatedUsd value={stay.amountUsd} />
           </p>
           <p className="mt-3 text-sm text-white/85">
-            {stay.kind === "left" ? (
-              <>
-                {/* El plazo va en la frase del hero: "USD 241" solo no dice
-                    nada, "USD 241 para 3 días" se entiende sin saber qué es un
-                    presupuesto. Los días de la PARADA, no del viaje. */}
-                para{" "}
-                {c.remaining_days === 1 ? (
-                  <span className="font-semibold text-white">el último día</span>
-                ) : (
-                  <>
-                    los{" "}
-                    <span className="font-semibold text-white">
-                      {c.remaining_days} días
-                    </span>{" "}
-                    que quedan
-                  </>
-                )}{" "}
-                acá,{" "}
-                <span className="font-tabular font-semibold text-white">
-                  {formatUsd(stay.dailyUsd, "whole")}
-                </span>{" "}
-                por día
-              </>
-            ) : (
-              <>de más que el plan de {c.city_name}</>
-            )}
+            {/* El plazo va en la frase del hero: "USD 241" solo no dice nada,
+                "USD 241 para 3 días" se entiende sin saber qué es un
+                presupuesto. Los días de la PARADA, no del viaje. */}
+            {stay.kind === "left"
+              ? t.budget.left(c.remaining_days, <Strong>{formatUsd(stay.dailyUsd, "whole")}</Strong>, Strong)
+              : t.budget.overPlanOf(city)}
           </p>
 
           <div className="mt-5 border-t border-white/20 pt-4">
             <div className="flex items-baseline justify-between gap-3 text-sm text-white/85">
               <span>
-                Gastaste{" "}
-                <span className="font-tabular font-semibold text-white">
-                  {formatUsd(stay.spentUsd, "whole")}
-                </span>
+                {t.budget.spent(<Strong>{formatUsd(stay.spentUsd, "whole")}</Strong>)}
               </span>
               {/* El veredicto sigue midiendo el RITMO contra la banda, no el
                   pote: son dos preguntas distintas y mezclarlas haría que una
@@ -116,8 +103,10 @@ export default function CurrentHero({ c }: { c: CurrentCityBudget }) {
                 hasta hoy eran dos conceptos más para alguien que entra de cero,
                 y el veredicto ya viaja en una palabra en el badge. */}
             <p className="mt-2 text-sm text-white/85">
-              de los <span className="font-tabular">{formatUsd(stay.envelopeUsd, "whole")}</span>{" "}
-              del plan de {c.city_name}
+              {t.budget.ofPlan(
+                <span className="whitespace-nowrap font-tabular">{formatUsd(stay.envelopeUsd, "whole")}</span>,
+                city,
+              )}
             </p>
           </div>
         </>

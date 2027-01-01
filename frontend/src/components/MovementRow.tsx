@@ -2,16 +2,12 @@ import { Pencil, Trash2 } from "lucide-react";
 
 import CategoryIcon from "@/components/CategoryIcon";
 import Flag from "@/components/Flag";
+import { t } from "@/i18n";
+import { cityLabel, descriptionLabel } from "@/i18n/data";
 import { cashbackLabel, netAmount } from "@/lib/cashback";
 import { formatAmount, formatUsd } from "@/lib/format";
 import { myShare } from "@/lib/share";
 import type { Category, Movement } from "@/types";
-
-/** Lo compartido es lo normal, así que no se anota: solo se dice la excepción. */
-const SPLIT_LABEL: Record<string, string> = {
-  payer_only: "Solo pagador",
-  other_only: "Solo del otro",
-};
 
 /** Fila de un movimiento: qué fue, dónde y cuánto. A la derecha van el USD y la
  *  moneda original; "tu parte" vive en el detalle, salvo en las vistas
@@ -36,8 +32,13 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
 
   // Con el total ya a la vista, repetirlo como "de USD X" no agrega nada.
   const isPart = showSharePrimary && Math.abs(share - Number(mv.amount_usd)) >= 0.005;
-  const status = mv.status === "awaiting" ? "Por confirmar" : mv.status === "pending" ? "Pendiente" : null;
-  const splitLabel = isSettlement ? "Saldo" : SPLIT_LABEL[mv.split];
+  const status = mv.status === "awaiting" ? t.movement.toConfirm : mv.status === "pending" ? t.movement.pending : null;
+  // Lo compartido es lo normal, así que no se anota: solo se dice la excepción.
+  const splitLabel = isSettlement
+    ? t.movement.settlement
+    : mv.split === "shared" ? null : t.split.short[mv.split];
+  const description = mv.description ? descriptionLabel(mv.description) : null;
+  const name = description ?? t.movement.oneLower;
 
   const body = (
     <>
@@ -45,14 +46,14 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
 
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 break-words font-semibold leading-snug text-ink">
-          {mv.description || (isSettlement ? "Pago (saldo)" : "Sin descripción")}
+          {description ?? (isSettlement ? t.movement.settlementPayment : t.movement.noDescription)}
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-3">
           {status && <span className="font-semibold text-accent-amber-ink">{status}</span>}
           {mv.city_name && (
             <span className="inline-flex min-w-0 items-center gap-1">
               {flag && <Flag flag={flag} className="shrink-0 text-meta" />}
-              {mv.city_name}
+              {cityLabel(mv.city_name)}
             </span>
           )}
           {splitLabel && <span>{splitLabel}</span>}
@@ -66,11 +67,11 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
         <p className="font-tabular font-bold leading-snug text-ink">
           {formatUsd(showSharePrimary ? String(share) : mv.amount_usd)}
           {mv.fx_source === "fallback" && (
-            <span className="ml-1 text-danger" title="Tasa aproximada">≈</span>
+            <span className="ml-1 text-danger" title={t.movement.approxRate}>≈</span>
           )}
         </p>
         {isPart ? (
-          <p className="mt-0.5 font-tabular text-sm text-ink-3">de {formatUsd(mv.amount_usd)}</p>
+          <p className="mt-0.5 font-tabular text-sm text-ink-3">{t.movement.partOf(formatUsd(mv.amount_usd))}</p>
         ) : (
           mv.currency !== "USD" && (
             <p className="mt-0.5 font-tabular text-sm text-ink-3">
@@ -87,7 +88,7 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
       {onOpen ? (
         <button
           onClick={() => onOpen(mv)}
-          aria-label={`Ver detalle de ${mv.description || "movimiento"}`}
+          aria-label={t.movement.view(name)}
           className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2 focus-ring-inset"
         >
           {body}
@@ -100,14 +101,14 @@ export default function MovementRow({ mv, myId, category, flag, onOpen, onEdit, 
       {!readOnly && (
         <div className="hidden shrink-0 pr-2 items-center lg:flex">
           <button
-            aria-label={`Editar ${mv.description || "movimiento"}`}
+            aria-label={t.movement.edit(name)}
             className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
             onClick={() => onEdit?.(mv)}
           >
             <Pencil size={14} strokeWidth={2} aria-hidden="true" />
           </button>
           <button
-            aria-label={`Borrar ${mv.description || "movimiento"}`}
+            aria-label={t.movement.remove(name)}
             className="focus-ring-danger flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-danger-bg hover:text-danger"
             onClick={() => onDelete?.(mv)}
           >

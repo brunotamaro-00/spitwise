@@ -23,7 +23,8 @@ final de las listas; nunca al lado de un monto. El "trail" de puntitos queda sol
   tinte espresso (`.soft-card`/`.soft-pop`/`.soft-hero`). `--color-border` solo para líneas
   entre filas. Lo que flota (barra, +) usa `.soft-float`. Prohibido: sombras negras y
   bordes alrededor de cards, botones o campos.
-- **Números**: es-AR (`1.234,5` — `render.ar_number` backend / `lib/format.ts` front).
+- **Números**: es-AR (`1.234,5` — `render.ar_number` backend / `lib/format.ts` front); en inglés, en-US (`1,234.5`).
+- **Idiomas**: todo texto entra en castellano y en inglés (`src/i18n`). Verificar los dos a 402px.
 - **Regla dura**: nunca mostrar countdowns de días del viaje (ni restantes ni
   transcurridos).
 

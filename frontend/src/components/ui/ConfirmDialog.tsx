@@ -1,11 +1,13 @@
+import { t } from "@/i18n";
+
 import Button from "./Button";
 import Modal from "./Modal";
 
 /** Confirmación sobria para acciones destructivas (reemplaza window.confirm). */
 export default function ConfirmDialog({
-  title = "Confirmar",
+  title = t.common.confirm,
   message,
-  confirmLabel = "Borrar",
+  confirmLabel = t.common.delete,
   busy = false,
   error = null,
   onConfirm,
@@ -25,13 +27,13 @@ export default function ConfirmDialog({
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
       <div className="mt-5 flex gap-2">
         <Button variant="secondary" className="flex-1" onClick={onClose} disabled={busy}>
-          Cancelar
+          {t.common.cancel}
         </Button>
         <Button
           variant="danger"
           className="flex-1"
           loading={busy}
-          loadingLabel="Borrando…"
+          loadingLabel={t.common.deleting}
           onClick={() => onConfirm()}
         >
           {confirmLabel}

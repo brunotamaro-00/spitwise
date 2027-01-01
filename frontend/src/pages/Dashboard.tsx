@@ -24,6 +24,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import Hero from "@/components/ui/Hero";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Skeleton from "@/components/ui/Skeleton";
+import { t } from "@/i18n";
 import { capitalize, formatUsd } from "@/lib/format";
 import { myShare } from "@/lib/share";
 import { useMe } from "@/lib/useMe";
@@ -81,7 +82,7 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Inicio" brand />
+      <PageHeader title={t.nav.home} brand />
 
       {/* Hero del viaje: el gasto total manda; el balance es secundario. */}
       <div className="animate-rise-in stagger-1">
@@ -89,23 +90,23 @@ export default function Dashboard() {
           {() => summary.data!.movement_count === 0 ? (
           <Card>
             <EmptyState
-              title="Sin gastos todavía"
-              description="Tocá el + para cargar el primero."
+              title={t.dashboard.emptyTitle}
+              description={t.dashboard.emptyDescription}
             />
           </Card>
           ) : (
-          <Hero eyebrow="Tu gasto en todo el viaje">
+          <Hero eyebrow={t.dashboard.heroEyebrow}>
             <p className="mt-2 font-display text-6xl leading-none tracking-display font-tabular lg:text-7xl">
               <AnimatedUsd value={summary.data!.total_usd} />
             </p>
             <p className="mt-3 flex flex-wrap gap-x-4 text-sm text-white/85">
               <span>
-                {summary.data!.movement_count} movimiento{summary.data!.movement_count === 1 ? "" : "s"}
+                {t.movement.count(summary.data!.movement_count)}
               </span>
               {trip?.avg_per_day_usd && (
                 <span>
                   <span className="font-tabular font-semibold text-white">{formatUsd(trip.avg_per_day_usd, "whole")}</span>
-                  {preTrip ? " por día previsto" : " por día"}
+                  {" "}{preTrip ? t.dashboard.perDayPlanned : t.money.perDay}
                 </span>
               )}
             </p>
@@ -113,12 +114,8 @@ export default function Dashboard() {
                 decirlo, la diferencia entre las dos cifras no se explica. */}
             {unsettled.count > 0 && (
               <p className="mt-4 border-t border-white/20 pt-3 text-sm text-white/85">
-                Incluye {unsettled.count}{" "}
-                {unsettled.count === 1
-                  ? "gasto reservado que todavía no se pagó"
-                  : "gastos reservados que todavía no se pagaron"}
-                :{" "}
-                <span className="font-tabular font-semibold text-white">{formatUsd(String(unsettled.usd))}</span>
+                {t.movement.includesUnpaid(unsettled.count)}{" "}
+                <span className="whitespace-nowrap font-tabular font-semibold text-white">{formatUsd(String(unsettled.usd))}</span>
               </p>
             )}
           </Hero>
@@ -169,12 +166,12 @@ export default function Dashboard() {
                   to="/movimientos"
                   className="flex min-h-11 items-center gap-1 rounded-full text-sm font-semibold text-brick-ink transition-colors hover:text-brick-press focus-ring"
                 >
-                  Ver todos
+                  {t.dashboard.seeAll}
                   <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
                 </Link>
               }
             >
-              Últimos movimientos
+              {t.dashboard.latest}
             </SectionHeader>
             <div className="list-surface">
             {lastMovs.map((m) => (

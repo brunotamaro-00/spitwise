@@ -27,7 +27,8 @@ export function usePublicConfig() {
   const { data } = useQuery({
     queryKey: ["public-config"],
     queryFn: getPublicConfig,
-    staleTime: Infinity,
+    // No Infinity: trae el país del visitante, que cambia si viaja.
+    staleTime: 60 * 60_000,
   });
   return data ?? null;
 }

@@ -3,6 +3,7 @@ import { BedDouble, Plane, UtensilsCrossed } from "lucide-react";
 import AnimatedUsd from "@/components/ui/AnimatedUsd";
 import Card from "@/components/ui/Card";
 import SectionHeader from "@/components/ui/SectionHeader";
+import { t } from "@/i18n";
 import { lodgingCoverage, tripCostRead } from "@/lib/budget";
 import { capitalize, formatUsd } from "@/lib/format";
 import type { FixedBlock, TripCost } from "@/types";
@@ -31,26 +32,26 @@ export default function TripCostCard({
   const rows = [
     {
       icon: UtensilsCrossed,
-      label: "Vivir",
+      label: t.budget.living,
       hint:
         cost.basis === "projected"
-          ? "proyectado al ritmo de las ciudades que ya pasaron"
-          : "lo que llevás gastado hasta hoy",
+          ? t.budget.livingProjected
+          : t.budget.livingSoFar,
       usd: cost.living_usd,
     },
     {
       icon: BedDouble,
-      label: "Alojamiento",
+      label: t.budget.lodging,
       hint: lodgingCoverage(fixed, cost),
       usd: cost.lodging_projected_usd,
     },
-    { icon: Plane, label: "Generales", hint: "vuelos, pases, seguros", usd: cost.general_usd },
+    { icon: Plane, label: t.budget.general, hint: t.budget.generalHint, usd: cost.general_usd },
   ];
 
   return (
     <Card className="p-5">
-      <SectionHeader hint="por persona">
-        Proyección del viaje
+      <SectionHeader hint={t.common.perPerson}>
+        {t.budget.forecast}
       </SectionHeader>
 
       <p className="mt-3 text-sm text-ink-2">

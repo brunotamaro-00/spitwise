@@ -4,6 +4,8 @@ import Flag from "@/components/Flag";
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import SectionHeader from "@/components/ui/SectionHeader";
+import { t } from "@/i18n";
+import { cityLabel } from "@/i18n/data";
 import { PACE_BAR } from "@/lib/chartTheme";
 import { formatUsd, parseMoney } from "@/lib/format";
 import type { CityPace, TripBlock } from "@/types";
@@ -44,11 +46,11 @@ export default function CityPaceChart({ cities, trip }: {
         className="mb-2 px-2"
         hint={avg > 0 ? (
           <>
-            Tu promedio <span className="font-tabular font-semibold">{formatUsd(String(avg), "whole")}</span>
+            {t.pace.yourAverage} <span className="font-tabular font-semibold">{formatUsd(String(avg), "whole")}</span>
           </>
         ) : undefined}
       >
-        Ritmo por ciudad
+        {t.pace.title}
       </SectionHeader>
       <ul>
         {visited.map((c) => {
@@ -63,12 +65,12 @@ export default function CityPaceChart({ cities, trip }: {
                 <span className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-1.5 font-semibold text-ink">
                     {c.country_flag && <Flag flag={c.country_flag} className="text-sm" />}
-                    <span className="min-w-0 truncate">{c.city_name}</span>
-                    {current && <Badge tone="brick" size="sm" className="shrink-0">Hoy</Badge>}
+                    <span className="min-w-0 truncate">{cityLabel(c.city_name)}</span>
+                    {current && <Badge tone="brick" size="sm" className="shrink-0">{t.common.hereNow}</Badge>}
                   </span>
                   <span className="shrink-0 font-tabular font-semibold text-ink">
                     {formatUsd(c.per_day_usd!, "whole")}
-                    <span className="text-sm font-medium text-ink-3"> por día</span>
+                    <span className="text-sm font-medium text-ink-3"> {t.money.perDay}</span>
                   </span>
                 </span>
                 <span className="relative mt-2 flex h-1.5 items-center" aria-hidden="true">

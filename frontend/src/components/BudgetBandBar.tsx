@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { BAR_MAX_USD, bandGeometry, bandLevel } from "@/lib/budget";
 import { formatUsd } from "@/lib/format";
 
@@ -38,12 +39,12 @@ export default function BudgetBandBar({ min, max, value, label }: {
   const g = bandGeometry(hi, real);
   const level = bandLevel(real, lo, hi);
 
-  const scale = `escala de 0 a ${formatUsd(String(BAR_MAX_USD), "whole")} por día`;
+  const top = formatUsd(String(BAR_MAX_USD), "whole");
+  const [from, to] = [formatUsd(min, "whole"), formatUsd(max, "whole")];
   const aria =
-    real == null
-      ? `${label}: plan de ${formatUsd(min, "whole")} a ${formatUsd(max, "whole")} por día; todavía sin gasto (${scale})`
-      : `${label}: gastás ${formatUsd(value!, "whole")} por día; el plan va de ` +
-        `${formatUsd(min, "whole")} a ${formatUsd(max, "whole")} (${scale})`;
+    value == null
+      ? t.budget.barNoSpend(label, from, to, top)
+      : t.budget.bar(label, formatUsd(value, "whole"), from, to, top);
 
   return (
     <div className="relative flex h-3.5 items-center" role="img" aria-label={aria}>

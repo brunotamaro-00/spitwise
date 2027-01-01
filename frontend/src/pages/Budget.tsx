@@ -16,6 +16,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Skeleton from "@/components/ui/Skeleton";
 import SkeletonReveal from "@/components/ui/SkeletonReveal";
+import { t } from "@/i18n";
 import type { BudgetAnalysis, CityBudget } from "@/types";
 
 /** ¿Estamos gastando bien? Compara el gasto diario de "vivir" (todo menos
@@ -29,7 +30,7 @@ export default function Budget() {
   if (budget.isError) {
     return (
       <div className="flex flex-col gap-5">
-        <PageHeader title="Presupuesto" />
+        <PageHeader title={t.budget.title} />
         <ErrorState onRetry={() => void budget.refetch()} />
       </div>
     );
@@ -37,7 +38,7 @@ export default function Budget() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Presupuesto" />
+      <PageHeader title={t.budget.title} />
 
       <SkeletonReveal
         ready={!!budget.data}
@@ -91,7 +92,7 @@ function BudgetBody({
 
       <div className="animate-rise-in stagger-3">
         <Card className="overflow-hidden pb-1 pt-5">
-          <SectionHeader className="mb-1 px-5" hint="por persona">Por ciudad</SectionHeader>
+          <SectionHeader className="mb-1 px-5" hint={t.common.perPerson}>{t.budget.byCity}</SectionHeader>
           {lived.length === 0 ? (
             upcoming.map(row)
           ) : (
@@ -107,10 +108,9 @@ function BudgetBody({
                     className="list-row [--from:1.25rem] flex min-h-14 w-full cursor-pointer items-center gap-2 px-5 text-left transition-colors hover:bg-surface-2/60 focus-ring-inset"
                   >
                     <span className="flex-1 font-semibold text-ink">
-                      Por venir
+                      {t.budget.upcoming}
                       <span className="ml-2 text-sm font-medium text-ink-3">
-                        {upcoming.length} {upcoming.length === 1 ? "ciudad" : "ciudades"}
-                        {unplanned > 0 && `, ${unplanned} sin plan`}
+                        {t.budget.upcomingCount(upcoming.length, unplanned)}
                       </span>
                     </span>
                     <ChevronDown

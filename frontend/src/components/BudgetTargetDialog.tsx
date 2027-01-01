@@ -9,7 +9,9 @@ import Button from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import Modal from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
-import { normalizeAmountInput, sanitizeAmountInput, toInputValue } from "@/lib/format";
+import { t } from "@/i18n";
+import { cityLabel } from "@/i18n/data";
+import { formatUsd, normalizeAmountInput, sanitizeAmountInput, toInputValue } from "@/lib/format";
 import type { CityBudget } from "@/types";
 
 /** Fija el plan de "vivir" de una parada: un RANGO USD/día por persona.
@@ -48,14 +50,14 @@ export default function BudgetTargetDialog({ city, onClose }: {
         daily_max_usd: normalizeAmountInput(max),
         note: note.trim() || null,
       }),
-    onSuccess: () => done("Plan guardado"),
-    onError: (e) => setErr(errorDetail(e, "No se pudo guardar el plan.")),
+    onSuccess: () => done(t.budget.saved),
+    onError: (e) => setErr(errorDetail(e, t.errors.savePlan)),
   });
 
   const remove = useMutation({
     mutationFn: () => deleteStopBudget(city.stop_slug),
-    onSuccess: () => done("Plan borrado"),
-    onError: (e) => setErr(errorDetail(e, "No se pudo borrar el plan.")),
+    onSuccess: () => done(t.budget.deleted),
+    onError: (e) => setErr(errorDetail(e, t.errors.deletePlan)),
   });
 
   const busy = save.isPending || remove.isPending;
@@ -68,29 +70,29 @@ export default function BudgetTargetDialog({ city, onClose }: {
     e.preventDefault();
     setErr(null);
     if (!(lo > 0) || !(hi > 0)) {
-      setErr("Ingresá el mínimo y el máximo por día, en USD.");
+      setErr(t.budget.missingRange);
       return;
     }
     if (hi < lo) {
-      setErr("El máximo no puede ser menor que el mínimo.");
+      setErr(t.budget.badRange);
       return;
     }
     save.mutate();
   }
 
   return (
-    <Modal title={city.city_name} onClose={onClose} size="sm" locked={busy}>
+    <Modal title={cityLabel(city.city_name)} onClose={onClose} size="sm" locked={busy}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field
-          label="Plan por día"
-          hint="USD por persona, sin alojamiento: comida, café, super, transporte, salidas y actividades. El máximo es el límite."
+          label={t.budget.dailyPlan}
+          hint={t.budget.dailyPlanHint}
         >
           <div className="flex items-center gap-2">
             <Input
               inputMode="decimal"
               autoFocus
-              aria-label="Mínimo por día"
-              placeholder="mínimo"
+              aria-label={t.budget.minLabel}
+              placeholder={t.budget.min}
               value={min}
               onChange={(e) => setMin(sanitizeAmountInput(e.target.value))}
             />
@@ -99,8 +101,8 @@ export default function BudgetTargetDialog({ city, onClose }: {
             </span>
             <Input
               inputMode="decimal"
-              aria-label="Máximo por día"
-              placeholder="máximo"
+              aria-label={t.budget.maxLabel}
+              placeholder={t.budget.max}
               value={max}
               onChange={(e) => setMax(sanitizeAmountInput(e.target.value))}
             />
@@ -109,18 +111,17 @@ export default function BudgetTargetDialog({ city, onClose }: {
 
         {center != null && (
           <p className="-mt-1 text-meta font-medium text-ink-3">
-            Objetivo{" "}
-            <span className="font-tabular font-semibold text-ink-2">
-              USD {Math.round(center)}
-            </span>
-            {" "}
-            por día: el centro del rango, contra el que se miden el colchón y la proyección.
+            {t.budget.target(
+              <span className="font-tabular font-semibold text-ink-2">
+                {formatUsd(String(center), "whole")}
+              </span>,
+            )}
           </p>
         )}
 
-        <Field label="Nota" hint="Opcional: por qué ese rango.">
+        <Field label={t.budget.note} hint={t.budget.noteHint}>
           <Input
-            placeholder="hostel con cocina"
+            placeholder={t.budget.notePlaceholder}
             maxLength={200}
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -128,7 +129,7 @@ export default function BudgetTargetDialog({ city, onClose }: {
         </Field>
 
         <p className="text-meta font-medium text-ink-3">
-          {city.nights} noche{city.nights === 1 ? "" : "s"}
+          {t.budget.nights(city.nights)}
           {city.movement_count > 0 && (
             <>
               {" · "}
@@ -136,9 +137,7 @@ export default function BudgetTargetDialog({ city, onClose }: {
                 to={`/ciudades?c=${city.stop_slug}`}
                 className="focus-ring inline-flex items-center gap-1 rounded-lg font-semibold text-brick transition-colors hover:text-brick-hover"
               >
-                {city.movement_count === 1
-                  ? "Ver el gasto"
-                  : `Ver los ${city.movement_count} gastos`}
+                {t.budget.seeExpenses(city.movement_count)}
                 <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
               </Link>
             </>
@@ -148,8 +147,8 @@ export default function BudgetTargetDialog({ city, onClose }: {
         {err && <p className="text-sm font-medium text-danger">{err}</p>}
 
         <div className="mt-1 flex gap-2">
-          <Button type="submit" disabled={busy} loading={save.isPending} loadingLabel="Guardando…" className="flex-1">
-            Guardar
+          <Button type="submit" disabled={busy} loading={save.isPending} loadingLabel={t.common.saving} className="flex-1">
+            {t.common.save}
           </Button>
           {city.target_daily_usd && (
             <Button
@@ -158,7 +157,7 @@ export default function BudgetTargetDialog({ city, onClose }: {
               disabled={busy}
               onClick={() => remove.mutate()}
             >
-              Borrar
+              {t.common.delete}
             </Button>
           )}
         </div>

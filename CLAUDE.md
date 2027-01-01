@@ -80,6 +80,7 @@ spitwise/
         ├── components/       # feature + ui/*
         ├── api/              # axios wrappers
         ├── lib/              # format, charts, cn
+        ├── i18n/             # textos es/en, detección de idioma
         └── types/
 ```
 
@@ -284,7 +285,7 @@ Auth JWT Bearer salvo lo indicado.
 | City analytics | `/dashboard/city/summary\|by-category\|movements` filtrado por `slugs` |
 | Budget | `GET /budget` (análisis completo: ciudad en curso, colchón, filas por ciudad, proyección, fijos), `PUT /budget/{slug}` (upsert de la banda `daily_min_usd`/`daily_max_usd`; 422 si el slug no es una parada real o si el máximo es menor que el mínimo), `DELETE /budget/{slug}` |
 | Stops | `GET /stops` (excluye candidatas y archivadas) |
-| Config | `GET /config` (JWT) — `andiamo_url` para deep links del frontend; `GET /public-config` (sin auth) — agrega `demo`, que el frontend necesita en `/login` donde todavía no hay JWT |
+| Config | `GET /config` (JWT) — `andiamo_url` para deep links del frontend; `GET /public-config` (sin auth) — agrega `demo` y `country` (idioma), que el frontend necesita en `/login` donde todavía no hay JWT |
 | Integration | `GET /cities/spend`, `GET /cities/spend-detail?slug=`, `GET /trip/spend`, `POST /andiamo/sync-hook` (todos `X-Api-Key`; body opcional `{event}`: `stops.changed` default, `notes.changed`, `documents.changed`, `guides.changed`), `POST /andiamo/sync` (JWT) |
 | Webhook | `GET/POST /webhooks/whatsapp` |
 | Health | `GET /health` |
@@ -321,7 +322,7 @@ Reglas del bot:
   respuesta con datos concretos, sin tools en el turno y sin hilo previo se
   reemplaza por una negativa grounded; en finanzas, negar gastos ("no hay gastos",
   "USD 0") sin haber llamado `aggregate_expenses`/`list_movements` tampoco se manda.
-- Números en es-AR (`1.234,5`) — mismo criterio en backend `render.ar_number` y frontend `lib/format.ts`.
+- Números en es-AR (`1.234,5`) — mismo criterio en backend `render.ar_number` y frontend `lib/format.ts` (la web, además, tiene su formato en inglés).
 - Q&A: tools en `qa/tools.py`; **delete nunca es directo** — crea pending + botones de confirmación.
 - **Presupuesto: fuera del bot, deflecta a la app**. No hay tool de presupuesto (`budget_status` se eliminó). "¿Vamos bien en X?" sigue ruteando a `question` (no a `trip_question`: ahí caería en la guía `presupuesto.md` de Andiamo, peor), y el `_SYSTEM` del Q&A financiero tiene una regla que lo manda a `/presupuesto` con el deep link de `copy.link_budget()` — nunca lo estima ni lo deriva del promedio del viaje, que es justo el número equivocado (el plan es un rango por parada). `_EVIDENCE_TOOLS` vuelve a ser solo `aggregate_expenses`/`list_movements`. Escenario `presupuesto-deflect`.
   - **El borde que hay que cuidar**: se deflecta compararse contra el PLAN, no lo YA GASTADO. "¿Cuánto gastamos por día?" / "promedio por día" / "cuánto llevamos gastado" son datos del ledger y se responden con `aggregate_expenses` + `get_itinerary` como siempre. Una regla de deflección redactada de más se los come — el canario es el escenario `promedio-dia`.
@@ -348,6 +349,14 @@ Rutas (`App.tsx`): `/login`, `/` Dashboard (en pantalla se llama "Inicio"), `/pr
 - **Voz:** lo tuyo va en "tu/vos" ("Tu gasto", "Gastaste"); el plural queda para lo que es de los dos. Los días de las listas dicen "Hoy"/"Ayer" contra `useTripToday()`, nunca contra el reloj del dispositivo.
 - Base visual (detalle en `.interface-design/system.md`): superficies sin borde, botones y chips en píldora, texto mínimo 12px, targets de 44px, sin rótulos en mayúsculas ni datos encadenados con "·". Navegación en barra flotante con el + al lado; todo lo sticky/fixed de arriba usa `--banner-h`. `PageHeader`, `MovementDays`, `CategoryList`, `CategoryIcon` y `SaveBar` son los compartidos.
 - En `/movimientos` y el Dashboard la fila muestra el monto total; en Ciudades y "Solo míos" (`preferShare`), mi parte. No mezclar las dos lecturas en una misma fila sin decir "de USD X".
+- **Idiomas (`src/i18n/`): castellano en España y Latinoamérica hispana, inglés en el resto, Brasil incluido.**
+  - Quién decide, en orden: `?lang=es|en` o el botón de idioma (se recuerda en `spitwise_lang`) → país por IP (`country` de `/public-config`, que reenvía `x-vercel-ip-country`; se recuerda en `spitwise_country`) → huso horario, para acertar el primer render sin esperar a la red. Regla y listas en `locale.ts`.
+  - Todo texto visible va en `es.tsx` **y** `en.tsx` (`Messages = typeof es`: si falta una clave no compila). Frases enteras con parámetros, nunca pedazos. El inglés no es literal: el glosario está arriba de `en.tsx` ("plan" → budget, "vivir" → day-to-day, "generales" → trip-wide).
+  - `t` y `locale` son live bindings: se leen al renderizar, **nunca** en una constante a nivel módulo (quedaría congelada). Al cambiar de idioma, `LocaleRoot` vuelve a montar la app.
+  - La base sigue en castellano y es la clave de todo (íconos, filtros, deep links). Lo que llega de la API se traduce **solo al mostrar** con `i18n/data.ts` (`categoryLabel`, `cityLabel`, `countryLabel`, `descriptionLabel`, `errorLabel`); lo que escribió una persona queda como está. Una categoría nueva o un gasto nuevo en los seeds de la demo piden su entrada ahí (`data.test.ts` falla si falta).
+  - Números, fechas y montos tipeados dependen del idioma (`lib/format.ts`): `1.234,5` y `06/08` vs. `1,234.5` y `Aug 6`.
+  - **Vista previa al compartir el link:** quien la arma no ejecuta JS, así que sale del HTML: `index.html` en inglés y `public/es.html` en castellano. `vercel.json` manda ahí a los lectores de links (por `user-agent`) que piden `/` desde un país de habla hispana, o con `?lang=es`. El país es el de **quien lee el link**: WhatsApp lo lee desde el celular de quien lo manda; LinkedIn o Slack, desde sus servidores. La lista de países está repetida en `vercel.json` y en `locale.ts` (`sharePreview.test.ts` verifica que coincidan).
+  - El bot sigue solo en castellano.
 - Iconos: Lucide (no emoji en chrome UI; banderas de país OK).
 - Alias `@/` → `src/`.
 - Tests con Node ≥25: `NODE_OPTIONS=--no-experimental-webstorage npm test` (el `localStorage` propio de Node pisa al de jsdom y fallan 6).
@@ -404,7 +413,7 @@ Deploy y features (ver `config.py` y `../DEPLOY-spitwise.md`):
 - Multi-worker / horarios de process → rompe locks y pending del bot **y** las guardas del sync de Andiamo (`_refresh_running`/`_dirty` en `andiamo.py` **y** en `andiamo_content.py`) **y** el throttle de la liquidación lazy (`_last_check` en `due.py`).
 - Sync de stops: Andiamo pushea `POST /andiamo/sync-hook` en cada alta/edición/borrado (patrón pull-on-ping); el TTL 6h queda como fallback. La reconciliación **archiva** (`Stop.is_archived`) los stops borrados en Andiamo que tienen movimientos y borra los que no; payload vacío o parcial nunca toca el snapshot.
 - Sync de contenido (guías/notas/documentos, `andiamo_content.py`): **NUNCA** colgarlo del path caliente del webhook — solo lifespan, sync-hook y lazy dentro de `handle_trip_question` (dispara task, no bloquea). Andiamo lo alimenta con `GET /api/guides/export` (bulk con `version`; no-op si no cambió), `GET /api/notes` y `GET /api/integration/documents`; sus mutaciones pingean `notes.changed` / `documents.changed`. Payload inválido nunca arrasa el snapshot. **`notes_only=True` significa "saltear las guías"**, no "solo notas": sincroniza notas *y* documentos, que son metadata chica y no justifican un tercer flag de dirty. Notas y documentos comparten la asimetría con las guías: lista vacía **sí** vacía la tabla (borrar el último es legítimo).
-- Catálogo de categorías (`categories/catalog.py`): el orden es `sort_order` y `Otros` va último. Todo lo demás es derivado (seed, prompt del parser vía `load_categories`, emojis del bot, API) — sumar una categoría son **3 lugares**: la tupla acá, una entrada en `CATEGORY_META` (`frontend/src/lib/chartTheme.ts`: ícono + color + fondo, más su token `--color-accent-*` en `index.css`) y el `MAP` de `andiamo/src/lib/categoryIcons.ts`. Los tres frontends degradan solos (ícono Tag + gris), así que olvidarse no rompe: se ve feo.
+- Catálogo de categorías (`categories/catalog.py`): el orden es `sort_order` y `Otros` va último. Todo lo demás es derivado (seed, prompt del parser vía `load_categories`, emojis del bot, API) — sumar una categoría son **4 lugares**: la tupla acá, su nombre en inglés en `CATEGORY_EN` (`frontend/src/i18n/data.ts`), una entrada en `CATEGORY_META` (`frontend/src/lib/chartTheme.ts`: ícono + color + fondo, más su token `--color-accent-*` en `index.css`) y el `MAP` de `andiamo/src/lib/categoryIcons.ts`. Los tres frontends degradan solos (ícono Tag + gris), así que olvidarse no rompe: se ve feo.
   - La **descripción es el clasificador**, no documentación: se inyecta en el prompt del parser. Si dos se pisan (p. ej. "supermercado" viviendo en Comida y en Supermercado), el LLM elige mal. Mantenerlas mutuamente excluyentes y marcar el borde explícito.
   - Color nuevo: correr `scripts/validate_palette.js` de la skill dataviz sobre los 11 hex antes de commitear. La paleta está validada a **pares adyacentes** (no all-pairs, que no pasa ni con los 6 originales); el peor caso CVD está en la banda 6–8, legal porque el color siempre viene con ícono + label.
   - Actualizar `tests/test_categories_seed.py` (lista exacta + count).

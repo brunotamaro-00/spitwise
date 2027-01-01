@@ -1,6 +1,7 @@
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { t } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { DURATION } from "@/lib/motion";
 
@@ -48,7 +49,7 @@ export default function SkeletonReveal({ ready, skeleton, children }: {
   if (phase === "loading") {
     return (
       <div aria-busy="true">
-        <span role="status" className="sr-only">Cargando…</span>
+        <span role="status" className="sr-only">{t.common.loading}</span>
         {skeleton}
       </div>
     );

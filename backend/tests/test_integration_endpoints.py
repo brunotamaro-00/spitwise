@@ -180,6 +180,7 @@ async def test_config_endpoint(app_client, monkeypatch):
         "andiamo_url": "http://andiamo.test",
         "demo": False,
         "demo_url": "http://demo.test",
+        "country": None,
     }
     get_settings.cache_clear()
 
@@ -193,8 +194,16 @@ async def test_public_config_endpoint_needs_no_token(app_client, monkeypatch):
     r = await app_client.get("/api/v1/public-config")
     assert r.status_code == 200
     # demo_url va null en el propio deploy de demo: el CTA solo existe en prod.
-    assert r.json() == {"andiamo_url": "http://andiamo.test", "demo": True, "demo_url": None}
+    assert r.json() == {
+        "andiamo_url": "http://andiamo.test", "demo": True, "demo_url": None, "country": None,
+    }
     get_settings.cache_clear()
+
+
+async def test_public_config_forwards_visitor_country(app_client):
+    """Vercel agrega el país de la IP; la web elige con eso el idioma."""
+    r = await app_client.get("/api/v1/public-config", headers={"x-vercel-ip-country": "BR"})
+    assert r.json()["country"] == "BR"
 
 
 async def _seed_private(app_client):

@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { formatUsd } from "@/lib/format";
 
 /** Lo gastado contra el plan de la parada: una barra que se llena.
@@ -38,10 +39,9 @@ export default function StayEnvelopeBar({
     <div
       className="relative flex h-4 items-center"
       role="img"
-      aria-label={
-        `Gastaste ${formatUsd(String(spent), "whole")} de los ` +
-        `${formatUsd(String(envelope), "whole")} del plan de esta parada`
-      }
+      aria-label={t.budget.envelopeBar(
+        formatUsd(String(spent), "whole"), formatUsd(String(envelope), "whole"),
+      )}
     >
       <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/15">
         {/* Lo gastado que todavía entraba en el plan. */}

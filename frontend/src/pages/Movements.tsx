@@ -11,7 +11,6 @@ import AddMovementDialog from "@/components/AddMovementDialog";
 import MovementFiltersSheet, {
   type CityOption,
   NO_CITY,
-  NO_CITY_LABEL,
 } from "@/components/MovementFiltersSheet";
 import MovementDays from "@/components/MovementDays";
 import MovementSheet from "@/components/MovementSheet";
@@ -28,6 +27,8 @@ import { ListEnd } from "@/components/ui/Llama";
 import Skeleton from "@/components/ui/Skeleton";
 import SkeletonReveal from "@/components/ui/SkeletonReveal";
 import { useToast } from "@/components/ui/Toast";
+import { t } from "@/i18n";
+import { categoryLabel, cityLabel, descriptionLabel } from "@/i18n/data";
 import { formatAmount, formatShortDate, formatUsd } from "@/lib/format";
 import { createdDayKey, dayTotalShare, dayTotalUsd, groupByDay } from "@/lib/groupByDay";
 import { invalidateLedger } from "@/lib/queryClient";
@@ -38,12 +39,20 @@ import type { Category, Movement } from "@/types";
 
 const EMPTY = { onlyMine: false, city: "", categoryId: "", from: "", to: "", q: "" };
 
+/** Dónde busca el campo de búsqueda: lo que se ve en la fila y lo guardado, así
+ *  "london" y "londres" encuentran lo mismo. */
+function searchText(m: Movement): string {
+  const description = m.description ?? "";
+  const city = m.city_name ?? "";
+  return [description, descriptionLabel(description), city, cityLabel(city)].join(" ").toLowerCase();
+}
+
 /** Pill de un filtro activo: tocarla lo saca. */
 function FilterPill({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
     <button
       type="button"
-      aria-label={`Quitar filtro ${label}`}
+      aria-label={t.filters.remove(label)}
       onClick={onRemove}
       className="group animate-fade-in flex min-h-11 cursor-pointer items-center rounded-full focus-ring"
     >
@@ -134,9 +143,9 @@ export default function Movements() {
       invalidateLedger(qc);
       setToDelete(null);
       setDeleteErr(null);
-      toast("success", "Movimiento borrado");
+      toast("success", t.movement.deleted);
     },
-    onError: (e) => setDeleteErr(errorDetail(e, "No se pudo borrar. Probá de nuevo.")),
+    onError: (e) => setDeleteErr(errorDetail(e, t.errors.delete)),
   });
 
   // Gastos vencidos que esperan confirmación (aviso arriba, sin importar filtros).
@@ -153,7 +162,7 @@ export default function Movements() {
       if (f.categoryId && String(m.category_id) !== f.categoryId) return false;
       if (f.from && createdDayKey(m) < f.from) return false;
       if (f.to && createdDayKey(m) > f.to) return false;
-      if (q && !`${m.description ?? ""} ${m.city_name ?? ""}`.toLowerCase().includes(q)) return false;
+      if (q && !searchText(m).includes(q)) return false;
       return true;
     });
   }, [data, f, me]);
@@ -183,6 +192,7 @@ export default function Movements() {
     return { visible, mine, unsettled, unsettledCount };
   }, [filtered, me]);
 
+  const activeCategory = f.categoryId ? catMap[Number(f.categoryId)] : undefined;
   const activeCount =
     (f.onlyMine ? 1 : 0) + (f.city ? 1 : 0) + (f.categoryId ? 1 : 0) +
     (f.from ? 1 : 0) + (f.to ? 1 : 0) + (f.q ? 1 : 0);
@@ -190,11 +200,11 @@ export default function Movements() {
   return (
     <div>
       <div className="mb-3">
-        <PageHeader title="Movimientos">
+        <PageHeader title={t.movement.title}>
           <button
             type="button"
             onClick={() => setShowFilters(true)}
-            aria-label="Filtros"
+            aria-label={t.filters.title}
             aria-haspopup="dialog"
             className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
           >
@@ -205,7 +215,7 @@ export default function Movements() {
                 tone="brick"
                 size="sm"
                 className="absolute right-0 top-0"
-                aria-label={`${activeCount} filtros activos`}
+                aria-label={t.filters.active(activeCount)}
               />
             )}
           </button>
@@ -229,8 +239,8 @@ export default function Movements() {
           className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-3"
         />
         <Input
-          placeholder="Buscar descripción o ciudad…"
-          aria-label="Buscar movimientos"
+          placeholder={t.movement.search}
+          aria-label={t.movement.searchLabel}
           value={f.q}
           onChange={(e) => setF({ ...f, q: e.target.value })}
           className="rounded-full bg-surface pl-11 pr-11"
@@ -238,7 +248,7 @@ export default function Movements() {
         {f.q && (
           <button
             type="button"
-            aria-label="Limpiar búsqueda"
+            aria-label={t.movement.clearSearch}
             onClick={() => setF({ ...f, q: "" })}
             className="animate-fade-in absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:text-ink focus-ring"
           >
@@ -251,17 +261,17 @@ export default function Movements() {
       {(f.onlyMine || f.city || f.categoryId || f.from || f.to) && (
         <div className="mb-2 flex flex-wrap items-center gap-x-1.5">
           {f.onlyMine && (
-            <FilterPill label="Solo tu parte" onRemove={() => setF({ ...f, onlyMine: false })} />
+            <FilterPill label={t.filters.onlyMinePill} onRemove={() => setF({ ...f, onlyMine: false })} />
           )}
           {f.categoryId && (
             <FilterPill
-              label={catMap[Number(f.categoryId)]?.name ?? "Categoría"}
+              label={activeCategory ? categoryLabel(activeCategory.name) : t.category.label}
               onRemove={() => setF({ ...f, categoryId: "" })}
             />
           )}
           {f.city && (
             <FilterPill
-              label={f.city === NO_CITY ? NO_CITY_LABEL : f.city}
+              label={f.city === NO_CITY ? t.filters.noCity : cityLabel(f.city)}
               onRemove={() => setF({ ...f, city: "" })}
             />
           )}
@@ -273,8 +283,8 @@ export default function Movements() {
                     ? formatShortDate(f.from)
                     : `${formatShortDate(f.from)} – ${formatShortDate(f.to)}`
                   : f.from
-                    ? `desde ${formatShortDate(f.from)}`
-                    : `hasta ${formatShortDate(f.to)}`
+                    ? t.filters.from(formatShortDate(f.from))
+                    : t.filters.until(formatShortDate(f.to))
               }
               onRemove={() => setF({ ...f, from: "", to: "" })}
             />
@@ -283,7 +293,7 @@ export default function Movements() {
             onClick={() => setF(EMPTY)}
             className="min-h-11 cursor-pointer rounded-full px-2 text-sm font-semibold text-ink-3 transition-colors hover:text-ink focus-ring"
           >
-            Limpiar todo
+            {t.filters.clearAll}
           </button>
         </div>
       )}
@@ -295,14 +305,14 @@ export default function Movements() {
           <div className="flex items-end justify-between gap-4">
             <p className="text-sm text-ink-3">
               {filtered.length === data.length
-                ? `${data.length} movimientos`
-                : `${filtered.length} de ${data.length} movimientos`}
+                ? t.movement.count(data.length)
+                : t.movement.countFiltered(filtered.length, data.length)}
               <span className="block font-tabular text-lg font-bold leading-tight text-ink">
                 {formatUsd(String(totals.visible))}
               </span>
             </p>
             <p className="text-right text-sm text-ink-3">
-              Tu parte
+              {t.movement.yourShare}
               <span className="block font-tabular text-lg font-bold leading-tight text-brick-ink">
                 {formatUsd(String(totals.mine))}
               </span>
@@ -310,12 +320,8 @@ export default function Movements() {
           </div>
           {totals.unsettledCount > 0 && (
             <p className="mt-1 text-sm text-ink-3">
-              Incluye {totals.unsettledCount}{" "}
-              {totals.unsettledCount === 1
-                ? "gasto reservado que todavía no se pagó"
-                : "gastos reservados que todavía no se pagaron"}
-              :{" "}
-              <span className="font-tabular font-semibold">{formatUsd(String(totals.unsettled))}</span>
+              {t.movement.includesUnpaid(totals.unsettledCount)}{" "}
+              <span className="whitespace-nowrap font-tabular font-semibold">{formatUsd(String(totals.unsettled))}</span>
             </p>
           )}
         </div>
@@ -331,16 +337,16 @@ export default function Movements() {
       >
         {() => data.length === 0 ? (
         <Card>
-          <EmptyState title="Sin movimientos todavía"
-            description="Tocá el botón + para cargar el primer gasto del viaje." />
+          <EmptyState title={t.movement.emptyTitle}
+            description={t.movement.emptyDescription} />
         </Card>
         ) : filtered.length === 0 ? (
         <Card className="animate-fade-in">
-          <EmptyState title="Nada coincide"
-            description="Ningún movimiento coincide con los filtros aplicados."
+          <EmptyState title={t.movement.noMatchTitle}
+            description={t.movement.noMatchDescription}
             action={
               <Button variant="secondary" size="sm" onClick={() => setF(EMPTY)}>
-                Limpiar filtros
+                {t.movement.clearFilters}
               </Button>
             } />
         </Card>
@@ -389,8 +395,11 @@ export default function Movements() {
       {editOpen && <AddMovementDialog editing={editing} onClose={() => setEditOpen(false)} />}
       {toDelete && (
         <ConfirmDialog
-          title="Borrar movimiento"
-          message={`¿Borrar "${toDelete.description || toDelete.type}" (${toDelete.currency} ${formatAmount(toDelete.amount)})?`}
+          title={t.movement.deleteTitle}
+          message={t.movement.deleteMessage(
+            toDelete.description ? descriptionLabel(toDelete.description) : t.movement.oneLower,
+            `${toDelete.currency} ${formatAmount(toDelete.amount)}`,
+          )}
           busy={del.isPending}
           error={deleteErr}
           onConfirm={() => del.mutate(toDelete)}

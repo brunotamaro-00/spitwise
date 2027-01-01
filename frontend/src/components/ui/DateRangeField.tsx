@@ -2,13 +2,8 @@ import { CalendarRange, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import Button from "@/components/ui/Button";
+import { t } from "@/i18n";
 import { formatShortDate } from "@/lib/format";
-
-const WEEKDAYS = ["lu", "ma", "mi", "ju", "vi", "sá", "do"];
-const MONTHS = [
-  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
-];
 
 /** Date local → "yyyy-mm-dd" sin pasar por UTC (evita el corrimiento de TZ). */
 function iso(y: number, m: number, d: number): string {
@@ -16,8 +11,8 @@ function iso(y: number, m: number, d: number): string {
 }
 
 function todayIso(): string {
-  const t = new Date();
-  return iso(t.getFullYear(), t.getMonth(), t.getDate());
+  const now = new Date();
+  return iso(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
 /** Rango de fechas en UNA sola box: el trigger muestra el rango elegido (o el
@@ -26,7 +21,7 @@ function todayIso(): string {
  *  día; un fin anterior al inicio los intercambia). No hay picker nativo de
  *  rango en la web — el `type="date"` del sistema es siempre una fecha suelta,
  *  así que el calendario es propio, con los tokens de la app. */
-export default function DateRangeField({ from, to, onChange, placeholder = "Elegir fechas" }: {
+export default function DateRangeField({ from, to, onChange, placeholder = t.dates.pickRange }: {
   from: string;
   to: string;
   onChange: (r: { from: string; to: string }) => void;
@@ -54,7 +49,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
         ? formatShortDate(from)
         : `${formatShortDate(from)} – ${formatShortDate(to)}`
       : from
-        ? `desde ${formatShortDate(from)}`
+        ? t.filters.from(formatShortDate(from))
         : null;
 
   function toggle() {
@@ -121,7 +116,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
         {from && (
           <button
             type="button"
-            aria-label="Borrar fechas"
+            aria-label={t.dates.clearRange}
             onClick={() => onChange({ from: "", to: "" })}
             className="animate-fade-in absolute inset-y-0 right-0 z-10 flex w-11 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:text-ink focus-ring"
           >
@@ -137,7 +132,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
               queremos cubrir. */}
           <button
             type="button"
-            aria-label="Cerrar calendario"
+            aria-label={t.dates.closeCalendar}
             tabIndex={-1}
             onClick={close}
             className="fixed inset-0 z-10 cursor-default"
@@ -149,18 +144,18 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
           <div className="flex items-center justify-between">
             <button
               type="button"
-              aria-label="Mes anterior"
+              aria-label={t.dates.prevMonth}
               onClick={() => shiftMonth(-1)}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
             >
               <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
             </button>
             <span aria-live="polite" className="text-sm font-bold text-ink">
-              {MONTHS[view.m]} {view.y}
+              {t.dates.months[view.m]} {view.y}
             </span>
             <button
               type="button"
-              aria-label="Mes siguiente"
+              aria-label={t.dates.nextMonth}
               onClick={() => shiftMonth(1)}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-ring"
             >
@@ -169,7 +164,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
           </div>
 
           <div className="mt-2 grid grid-cols-7 text-center text-meta font-semibold text-ink-3">
-            {WEEKDAYS.map((w) => <span key={w}>{w}</span>)}
+            {t.dates.weekdays.map((w) => <span key={w}>{w}</span>)}
           </div>
 
           <div className="mt-1 grid grid-cols-7 gap-y-0.5">
@@ -192,7 +187,7 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
                   key={day}
                   type="button"
                   onClick={() => pick(day)}
-                  aria-label={`${i + 1} de ${MONTHS[view.m].toLowerCase()} de ${view.y}`}
+                  aria-label={t.dates.fullDay(i + 1, t.dates.months[view.m], view.y)}
                   aria-pressed={isStart || isEnd || inRange}
                   className={`flex h-11 cursor-pointer items-center justify-center text-sm font-tabular transition-colors focus-ring-inset ${cls}`}
                 >
@@ -204,11 +199,11 @@ export default function DateRangeField({ from, to, onChange, placeholder = "Eleg
 
           {from && !to && (
             <p className="mt-2 text-center text-meta text-ink-3">
-              Tocá el último día · el mismo día para un solo día
+              {t.dates.lastDayHint}
             </p>
           )}
           <Button type="button" size="sm" className="mt-2 w-full" onClick={close}>
-            Aplicar
+            {t.dates.apply}
           </Button>
           </div>
         </>

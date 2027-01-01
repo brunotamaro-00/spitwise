@@ -1,6 +1,7 @@
 import { FlaskConical } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
+import { t } from "@/i18n";
 import { usePublicConfig } from "@/lib/useConfig";
 
 /** Barra fina del deploy público (demo.spitwise.lat). Se monta arriba de todo,
@@ -35,14 +36,14 @@ export default function DemoBanner() {
       className="sticky top-0 z-(--z-banner) flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 bg-gold px-4 py-1.5 text-ink"
     >
       <FlaskConical size={14} strokeWidth={2} aria-hidden="true" className="shrink-0" />
-      <span className="text-meta font-bold">Demo pública</span>
-      <span className="text-meta font-medium">Datos inventados</span>
+      <span className="text-meta font-bold">{t.demo.badge}</span>
+      <span className="text-meta font-medium">{t.demo.note}</span>
       {config.andiamo_url ? (
         <a
           href={config.andiamo_url}
           className="focus-ring relative rounded text-meta font-bold underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-['']"
         >
-          Ver Andiamo ↗
+          {t.demo.andiamo}
         </a>
       ) : null}
     </div>

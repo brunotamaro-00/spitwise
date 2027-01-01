@@ -14,6 +14,8 @@ import { Field, Input, Label, Select } from "@/components/ui/Field";
 import Modal, { SaveBar } from "@/components/ui/Modal";
 import Segmented from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
+import { t } from "@/i18n";
+import { categoryLabel, cityLabel, descriptionLabel } from "@/i18n/data";
 import { categoryBg, categoryColor } from "@/lib/chartTheme";
 import { capitalize, formatShortDate, isValidAmountInput, normalizeAmountInput, sanitizeAmountInput, toInputValue, todayLocal } from "@/lib/format";
 import { invalidateLedger } from "@/lib/queryClient";
@@ -23,11 +25,7 @@ import type { Movement, MovementSplit } from "@/types";
 
 const GENERAL = "__general__"; // gasto sin ciudad
 const CURRENCIES = ["USD", "EUR", "GBP", "CHF", "CZK", "PLN", "HUF", "ARS"];
-const SPLITS = [
-  { value: "shared", label: "Compartido" },
-  { value: "payer_only", label: "Solo pagador" },
-  { value: "other_only", label: "Solo del otro" },
-];
+const SPLITS: MovementSplit[] = ["shared", "payer_only", "other_only"];
 
 /** Alta y edición de movimientos. `editing` presente => PATCH parcial.
  *  Diseñado para cargar un gasto en segundos: monto grande primero, qué fue,
@@ -51,7 +49,10 @@ export default function AddMovementDialog({ editing, onClose }: {
   const [amount, setAmount] = useState(toInputValue(editing?.amount));
   const [currency, setCurrency] = useState(editing?.currency ?? "USD");
   const currencyTouched = useRef(false);
-  const [description, setDescription] = useState(editing?.description ?? "");
+  // La descripción de un gasto de la demo se muestra en el idioma de la app, pero
+  // solo se guarda si la cambiaron: abrir y guardar no tiene que traducir la base.
+  const shownDescription = editing?.description ? descriptionLabel(editing.description) : "";
+  const [description, setDescription] = useState(shownDescription);
   const [categoryId, setCategoryId] = useState<string>(editing?.category_id?.toString() ?? "");
   const [split, setSplit] = useState(editing?.split ?? "shared");
   // Sin ciudad al editar (y sin parada) => se asume gasto general.
@@ -106,7 +107,7 @@ export default function AddMovementDialog({ editing, onClose }: {
 
       put("amount", normalizeAmountInput(amount));
       put("currency", currency);
-      put("description", description || null);
+      if (!isEdit || description !== shownDescription) put("description", description || null);
       if (paidBy) put("paid_by", Number(paidBy));
 
       if (isExpense) {
@@ -151,10 +152,10 @@ export default function AddMovementDialog({ editing, onClose }: {
     },
     onSuccess: () => {
       invalidateLedger(qc);
-      toast("success", editing ? "Cambios guardados" : "Gasto guardado");
+      toast("success", editing ? t.form.savedEdit : t.form.savedNew);
       onClose();
     },
-    onError: (e) => setErr(errorDetail(e, "No se pudo guardar. Revisá el monto.")),
+    onError: (e) => setErr(errorDetail(e, t.errors.save)),
   });
 
   function submit(e: React.SyntheticEvent<HTMLFormElement>) {
@@ -166,7 +167,7 @@ export default function AddMovementDialog({ editing, onClose }: {
       // scrolleado y un error al pie no se ve (el Monto está arriba de todo).
       // Incluye el 0 y los negativos: el backend los rechaza con `Field(gt=0)`
       // y la respuesta cruda de Pydantic viene en inglés.
-      setAmountErr("Ingresá un monto mayor a cero.");
+      setAmountErr(t.form.badAmount);
       firstRef.current?.focus();
       return;
     }
@@ -175,18 +176,19 @@ export default function AddMovementDialog({ editing, onClose }: {
 
   const stopLabel =
     stopSlug === GENERAL
-      ? "sin ciudad"
-      : stops.find((s) => s.slug === stopSlug)?.name
-        ?? (stopSlug ? editing?.city_name ?? stopSlug : "ciudad de hoy");
+      ? t.form.summaryNoCity
+      : stopSlug
+        ? cityLabel(stops.find((s) => s.slug === stopSlug)?.name ?? editing?.city_name ?? stopSlug)
+        : t.form.summaryToday;
   const hasCashback = Number(normalizeAmountInput(cashbackValue)) > 0;
   const summary = [
-    SPLITS.find((s) => s.value === split)?.label,
+    t.split.short[split],
     stopLabel,
-    paymentDate ? `se paga el ${formatShortDate(paymentDate)}` : null,
+    paymentDate ? t.form.summaryDue(formatShortDate(paymentDate)) : null,
     hasCashback ? `cashback ${cashbackValue}${cashbackKind === "pct" ? "%" : ` ${currency}`}` : null,
   ].filter(Boolean).join(", ");
 
-  const title = editing ? "Editar movimiento" : "Agregar movimiento";
+  const title = editing ? t.form.editTitle : t.form.addTitle;
 
   return (
     <Modal title={title} onClose={onClose}>
@@ -197,8 +199,8 @@ export default function AddMovementDialog({ editing, onClose }: {
             <input
               ref={firstRef}
               inputMode="decimal"
-              placeholder="0,00"
-              aria-label="Monto"
+              placeholder={t.form.amountPlaceholder}
+              aria-label={t.form.amount}
               aria-invalid={amountErr ? true : undefined}
               aria-describedby={amountErr ? "amount-error" : undefined}
               value={amount}
@@ -210,7 +212,7 @@ export default function AddMovementDialog({ editing, onClose }: {
               <Select
                 value={currency}
                 onChange={(e) => { currencyTouched.current = true; setCurrency(e.target.value); }}
-                aria-label="Moneda"
+                aria-label={t.form.currency}
                 className="bg-surface font-semibold"
               >
                 {currencyOptions.map((c) => <option key={c}>{c}</option>)}
@@ -225,8 +227,8 @@ export default function AddMovementDialog({ editing, onClose }: {
         </div>
 
         <Input
-          aria-label="Descripción"
-          placeholder="¿Qué fue? Cena, taxi, museo…"
+          aria-label={t.form.description}
+          placeholder={t.form.descriptionPlaceholder}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
@@ -234,7 +236,7 @@ export default function AddMovementDialog({ editing, onClose }: {
         {/* Un toque elige, otro deselecciona: son toggles (aria-pressed), no
             radios, y el grupo necesita nombre. Los saldos no llevan categoría. */}
         {isExpense && (
-          <div role="group" aria-label="Categoría" className="-mx-2 grid grid-cols-4 gap-y-1 max-[22.4rem]:grid-cols-3">
+          <div role="group" aria-label={t.category.label} className="-mx-2 grid grid-cols-4 gap-y-1 max-[22.4rem]:grid-cols-3">
             {categories.map((c) => {
               const active = categoryId === String(c.id);
               return (
@@ -253,7 +255,7 @@ export default function AddMovementDialog({ editing, onClose }: {
                   } : undefined}
                 >
                   <CategoryIcon name={c.name} size={44} />
-                  <span className="max-w-full truncate">{c.name}</span>
+                  <span className="max-w-full truncate">{categoryLabel(c.name)}</span>
                 </motion.button>
               );
             })}
@@ -261,7 +263,7 @@ export default function AddMovementDialog({ editing, onClose }: {
         )}
 
         <div className="flex flex-col gap-1.5">
-          <Label id="payer-label">{isExpense ? "Pagó" : "Pagó (transferencia)"}</Label>
+          <Label id="payer-label">{isExpense ? t.form.paidBy : t.form.paidByTransfer}</Label>
           <Segmented
             labelledBy="payer-label"
             options={users.map((u) => ({ value: String(u.id), label: capitalize(u.username) }))}
@@ -292,43 +294,43 @@ export default function AddMovementDialog({ editing, onClose }: {
               <div>
                 <div className="flex flex-col gap-4 px-1 pb-1 pt-4">
               <div className="flex flex-col gap-1.5">
-                <Label id="split-label">División</Label>
+                <Label id="split-label">{t.form.split}</Label>
                 <Segmented
                   labelledBy="split-label"
-                  options={SPLITS}
+                  options={SPLITS.map((v) => ({ value: v, label: t.split.short[v] }))}
                   value={split}
                   onChange={(v) => setSplit(v as MovementSplit)}
                 />
               </div>
-              <Field label="Ciudad">
+              <Field label={t.form.city}>
                 <Select value={stopSlug} onChange={(e) => setStopSlug(e.target.value)}>
-                  <option value="">Automática (parada de hoy)</option>
-                  <option value={GENERAL}>General (sin ciudad)</option>
+                  <option value="">{t.form.cityAuto}</option>
+                  <option value={GENERAL}>{t.form.cityNone}</option>
                   {/* /stops no devuelve las archivadas: sin esta opción el <select>
                       de un gasto viejo quedaba en blanco (selectedIndex -1) y el
                       usuario, al tocarlo, le reasignaba la ciudad sin querer. */}
                   {editing?.stop_slug && !stops.some((s) => s.slug === editing.stop_slug) && (
                     <option value={editing.stop_slug}>
-                      {editing.city_name ?? editing.stop_slug} (archivada)
+                      {t.form.cityArchived(cityLabel(editing.city_name ?? editing.stop_slug))}
                     </option>
                   )}
                   {stops.map((s) => (
-                    <option key={s.slug} value={s.slug}>{s.name}</option>
+                    <option key={s.slug} value={s.slug}>{cityLabel(s.name)}</option>
                   ))}
                 </Select>
               </Field>
                   {/* Vacía = hoy. Futura => queda pendiente con TC provisorio (se
                       ajusta solo al llegar el día); pasada => TC histórico. */}
-              <Field label="Fecha de pago" hint="Si es futura, queda pendiente">
+              <Field label={t.form.paymentDate} hint={t.form.paymentDateHint}>
                 <DateField
                   value={paymentDate}
-                  placeholder="Hoy"
-                  aria-label="Fecha de pago"
+                  placeholder={t.common.today}
+                  aria-label={t.form.paymentDate}
                   onChange={setPaymentDate}
                 />
               </Field>
                   {/* Un solo campo con la unidad togglable (% ↔ moneda). */}
-              <Field label="Cashback" hint="Tocá la unidad para monto fijo">
+              <Field label="Cashback" hint={t.form.cashbackHint}>
                 <div className="flex items-center gap-2">
                   <Input
                     inputMode="decimal"
@@ -340,7 +342,7 @@ export default function AddMovementDialog({ editing, onClose }: {
                   <button
                     type="button"
                     onClick={() => setCashbackKind((k) => (k === "pct" ? "amount" : "pct"))}
-                    aria-label={`Unidad del cashback: ${cashbackKind === "pct" ? "porcentaje" : currency}`}
+                    aria-label={t.form.cashbackUnit(cashbackKind === "pct" ? t.form.percent : currency)}
                     className="flex min-h-[50px] w-16 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-surface-2 text-base font-semibold text-ink transition-colors hover:bg-border focus-ring"
                   >
                     {cashbackKind === "pct" ? "%" : currency}
@@ -355,8 +357,8 @@ export default function AddMovementDialog({ editing, onClose }: {
 
         <SaveBar>
           {err && <p role="alert" className="mb-2 text-sm font-semibold text-danger-ink">{err}</p>}
-          <Button type="submit" loading={save.isPending} loadingLabel="Guardando…" className="w-full">
-            Guardar
+          <Button type="submit" loading={save.isPending} loadingLabel={t.common.saving} className="w-full">
+            {t.common.save}
           </Button>
         </SaveBar>
       </form>

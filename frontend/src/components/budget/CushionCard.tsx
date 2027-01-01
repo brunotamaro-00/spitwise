@@ -2,6 +2,7 @@ import { PiggyBank } from "lucide-react";
 
 import AnimatedUsd from "@/components/ui/AnimatedUsd";
 import Card from "@/components/ui/Card";
+import { t } from "@/i18n";
 import { cushionRead } from "@/lib/budget";
 import { formatUsd, parseMoney } from "@/lib/format";
 import type { BudgetAnalysis } from "@/types";
@@ -46,7 +47,7 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-ink-2">
-              {ahead ? "Ahorrado en lo que va del viaje" : "Gastado de más hasta hoy"}
+              {ahead ? t.budget.savedSoFar : t.budget.overspent}
             </p>
             <p
               className={`mt-1 font-display text-3xl leading-none tracking-display font-tabular ${
@@ -60,9 +61,7 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
         </div>
 
         <p className="mt-3 text-sm text-ink-2">
-          {ahead
-            ? "Gastaste menos de lo que tenías planeado hasta hoy."
-            : "Gastaste más de lo que tenías planeado hasta hoy."}
+          {ahead ? t.budget.savedNote : t.budget.overspentNote}
         </p>
 
         {planned && (
@@ -83,11 +82,10 @@ export default function CushionCard({ b }: { b: BudgetAnalysis }) {
           hero — el único permiso grande de la página sigue siendo aquel. */}
       {needed && read.remainingNights > 0 && (
         <p className="mx-5 border-t border-border py-4 text-sm text-ink-2">
-          Con{" "}
-          <span className="font-tabular font-bold text-ink">
-            {formatUsd(needed, "whole")}
-          </span>{" "}
-          por día en lo que queda del viaje {ahead ? "cerrás en plan." : "volvés al plan."}
+          {t.budget.restOfTrip(
+            <span className="whitespace-nowrap font-tabular font-bold text-ink">{formatUsd(needed, "whole")}</span>,
+            ahead,
+          )}
         </p>
       )}
     </Card>

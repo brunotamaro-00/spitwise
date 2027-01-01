@@ -8,6 +8,7 @@ import Button from "@/components/ui/Button";
 import { Field, Input, Select } from "@/components/ui/Field";
 import Modal from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
+import { t } from "@/i18n";
 import { capitalize, isValidAmountInput, normalizeAmountInput, sanitizeAmountInput, toInputValue } from "@/lib/format";
 import { invalidateLedger } from "@/lib/queryClient";
 import type { Balance } from "@/types";
@@ -47,41 +48,41 @@ export default function SettleDialog({ balance, onClose }: {
       }),
     onSuccess: () => {
       invalidateLedger(qc);
-      toast("success", "Pago registrado");
+      toast("success", t.settle.saved);
       onClose();
     },
-    onError: (e) => setErr(errorDetail(e, "No se pudo registrar el pago.")),
+    onError: (e) => setErr(errorDetail(e, t.errors.settle)),
   });
 
   function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     setErr(null);
     if (!isValidAmountInput(amount)) {
-      setErr("Ingresá un monto mayor a cero en USD.");
+      setErr(t.settle.badAmount);
       return;
     }
     if (!paidBy) {
-      setErr("Elegí quién paga.");
+      setErr(t.settle.pickPayer);
       return;
     }
     save.mutate();
   }
 
   return (
-    <Modal title="Saldar deuda" onClose={onClose} size="sm">
+    <Modal title={t.settle.title} onClose={onClose} size="sm">
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <Field label="Quién paga">
+        <Field label={t.settle.who}>
           <Select value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
             {users.map((u) => <option key={u.id} value={u.id}>{capitalize(u.username)}</option>)}
           </Select>
         </Field>
-        <Field label="Monto (USD)">
-          <Input inputMode="decimal" placeholder="100,00"
+        <Field label={t.settle.amount}>
+          <Input inputMode="decimal" placeholder={t.form.settlePlaceholder}
                  value={amount} onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))} />
         </Field>
         {err && <p role="alert" className="text-sm font-semibold text-danger">{err}</p>}
-        <Button type="submit" loading={save.isPending} loadingLabel="Registrando…" className="mt-1">
-          Registrar pago
+        <Button type="submit" loading={save.isPending} loadingLabel={t.settle.saving} className="mt-1">
+          {t.settle.submit}
         </Button>
       </form>
     </Modal>
